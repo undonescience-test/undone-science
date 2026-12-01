@@ -68,7 +68,7 @@ from hard-coded paths, so that the same verifier also runs locally.
 The sandbox:
 
 - has no network;
-- has a read-only root filesystem, plus a writable `/tmp`;
+- has a read-only root filesystem, plus a writable and executable `/tmp` (compiled packages installed at run time load from there);
 - runs as an unprivileged user (65534) with no capabilities;
 - is limited to the memory, CPU and process counts set in
   `governance/parameters.yaml`;

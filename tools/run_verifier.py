@@ -66,7 +66,7 @@ def docker_command(image: str, command: list[str], dirs: dict[str, Path | None],
         "docker", "run", "--rm", "--name", name,
         "--network", "none",
         "--read-only",
-        "--tmpfs", f"/tmp:rw,size={limits['tmpfs_mb']}m",
+        "--tmpfs", f"/tmp:rw,exec,size={limits['tmpfs_mb']}m",  # exec: compiled R/Python packages load from /tmp
         "--memory", f"{limits['memory_gb']}g",
         "--cpus", str(limits["cpus"]),
         "--pids-limit", str(limits["pids_limit"]),

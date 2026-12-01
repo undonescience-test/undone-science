@@ -20,6 +20,7 @@ RUN_TIMEOUT <- 120 * 60
 DET_TOL <- 0.002
 SE_REL_TOL <- 0.30
 P_TOL <- 0.07
+EPS <- 1e-9        # floating-point slack: "within 0.002" includes 0.002
 
 json_str <- function(x) {
   x <- gsub("\\\\", "\\\\\\\\", x); x <- gsub("\"", "\\\\\"", x)
@@ -97,14 +98,14 @@ for (i in seq_len(nrow(ref1$body))) {
     ok <- switch(as.character(j),
                  "2" = g == r, "10" = g == r,
                  "7" = , "9" = , "11" = abs(g - r) <= SE_REL_TOL * abs(r) + 1e-9,
-                 "12" = abs(g - r) <= P_TOL,
-                 abs(g - r) <= DET_TOL)
+                 "12" = abs(g - r) <= P_TOL + EPS,
+                 abs(g - r) <= DET_TOL + EPS)
     check(lab, got1$body[i, j], ref1$body[i, j], ok)
   }
 }
 for (i in seq_len(nrow(ref2$body))) for (j in 2:7) {
   g <- num(got2$body[i, j]); r <- num(ref2$body[i, j])
-  check(sprintf("table2 %s col %d", ref2$body[i, 1], j), got2$body[i, j], ref2$body[i, j], !is.na(g) && abs(g - r) <= DET_TOL)
+  check(sprintf("table2 %s col %d", ref2$body[i, 1], j), got2$body[i, j], ref2$body[i, j], !is.na(g) && abs(g - r) <= DET_TOL + EPS)
 }
 if (length(problems) > 0)
   verdict(FALSE, sprintf("%d values differ beyond tolerance; first: %s", length(problems), paste(utils::head(problems, 3), collapse = "; ")))
@@ -122,7 +123,7 @@ for (k in seq_along(c("outlays", "realdom", "realdef"))) {
   d <- d[!is.na(d)]
   expect <- c(length(d), round(median(d), 3), round(sd(d), 3), round(max(d), 3))
   got <- num(p1$body[k, 2:5])
-  if (any(is.na(got)) || abs(got[1] - expect[1]) > 0.5 || any(abs(got[2:4] - expect[2:4]) > DET_TOL))
+  if (any(is.na(got)) || abs(got[1] - expect[1]) > 0.5 || any(abs(got[2:4] - expect[2:4]) > DET_TOL + EPS))
     verdict(FALSE, sprintf("on perturbed data (last 5 years removed), %s descriptive statistics do not follow the data: got %s, expected %s",
                            p1$body[k, 1], paste(got, collapse = "/"), paste(expect, collapse = "/")))
 }
