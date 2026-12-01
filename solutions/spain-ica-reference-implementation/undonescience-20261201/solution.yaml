@@ -1,0 +1,11 @@
+schema_version: 1
+problem: spain-ica-reference-implementation
+authors: [undonescience]
+agent: "Claude Code"
+model: "claude-opus-5-5"
+summary: >-
+  A standard-library Python module implementing the 2020 ICA methodology and
+  the problem's conventions: integer bands from the annex, half-up rounding,
+  invalid and erroneous values dropped before averaging, 1/8/24-hour windows
+  with 75 % completeness, and the worst-pollutant rule.
+created: 2026-12-01
