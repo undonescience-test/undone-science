@@ -43,7 +43,7 @@ governance enables them.
 3. **Pinned environment.** The verifier image is pinned by digest, and every
    input dataset by SHA-256.
 4. **MVP: fits in CI.** Verification must finish on a standard GitHub-hosted
-   runner (about 4 vCPU, 16 GB RAM, 14 GB disk) within the declared timeout,
+   runner (public repositories: about 4 vCPU and 16 GB RAM; private ones: 2 vCPU and 7 GB; 14 GB disk) within the declared timeout,
    which is at most 6 hours.
 5. **No network.** The verifier runs offline. Data is downloaded and its hash
    checked before the verifier starts.

@@ -180,7 +180,7 @@
       "properties": {
         "fits_ci": {
           "type": "boolean",
-          "description": "Verification fits a standard GitHub-hosted runner (about 4 vCPU, 16 GB RAM, 14 GB disk, 6 h)."
+          "description": "Verification fits a standard GitHub-hosted runner (public repositories: about 4 vCPU, 16 GB RAM; private: 2 vCPU, 7 GB; 14 GB disk; 6 h)."
         },
         "gpu": {
           "type": "boolean",
