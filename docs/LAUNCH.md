@@ -10,9 +10,9 @@ project account.
 
 ## Before going public
 
-1. **Conduct address.** Create a project mailbox for code of conduct reports
-   and put it in [GOVERNANCE.md](../GOVERNANCE.md#contact), replacing
-   *[conduct address, to be published before the public launch]*.
+1. **Conduct address.** Done: `undonescience@proton.me`, in
+   [GOVERNANCE.md](../GOVERNANCE.md#contact) and
+   [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md).
 2. **Domain (optional).** Confirm and register it.
 3. **CI.** Check it is green on `main`: `gh run list --repo $R --limit 5`.
 
@@ -29,11 +29,14 @@ project account.
    ```
    - **What it enforces**: pull requests are required, the `validate` and `e2e`
      checks must pass, and force pushes and deletion are blocked.
-   - **Who may bypass it**:
-     - repository admins, because in phase 0 the single maintainer cannot
-       approve their own pull requests;
-     - the GitHub Actions app, so the `status` workflow can record status
-       changes.
+   - **Who may bypass it**: repository admins only, because in phase 0 the
+     single maintainer cannot approve their own pull requests.
+   - **Status changes**: no bot bypasses the protection. The `status` workflow
+     pushes its changes to the `status-updates` branch, opens a
+     `[status] pending updates` issue, and a maintainer merges them through a
+     pull request. A bypass for the GitHub Actions app is only possible on
+     organisation-owned repositories, and a deploy-key bypass would also cover
+     the maintainers' own keys.
    - **Phase 1**: raise `required_approving_review_count` to 1 and remove the
      admin bypass.
 6. **Turn on private vulnerability reporting.** [SECURITY.md](../SECURITY.md)
