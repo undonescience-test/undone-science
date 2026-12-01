@@ -1,0 +1,51 @@
+# Untrusted preliminary check of a solution pull request.
+# Runs the pull request's own checkout with no secrets and a read-only token.
+# Benchmarks are only format-checked here (no hidden data): see verdict.yml.
+name: check-solution
+
+on:
+  pull_request:
+    paths: ["solutions/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 380
+    steps:
+      # TODO before public launch: pin these actions to full commit SHAs.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+
+      - name: Find the submission
+        id: sub
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: echo "dir=$(python tools/ci.py submission --base "$BASE_SHA")" >> "$GITHUB_OUTPUT"
+
+      - name: Run the verifier
+        env:
+          SUB: ${{ steps.sub.outputs.dir }}
+        run: |
+          set +e
+          python tools/ci.py verify "$SUB" --engine docker --report-dir report
+          code=$?
+          cat report/report.md >> "$GITHUB_STEP_SUMMARY"
+          # PASS (0) and NOT_SCORED (3, benchmark format OK) are fine at this stage.
+          if [ "$code" -eq 0 ] || [ "$code" -eq 3 ]; then exit 0; fi
+          exit "$code"
+
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preliminary-report
+          path: report/
+          if-no-files-found: ignore

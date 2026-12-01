@@ -1,0 +1,62 @@
+schema_version: 1
+id: iso8601-duration-parser
+title: "Test problem: parse ISO 8601 durations into seconds"
+status: open
+statement: >-
+  Provide a Python module duration.py with a function parse_duration(text) that
+  converts an ISO 8601 duration of the form PnW or PnDTnHnMnS (any subset of
+  the designators, in that order, with a decimal fraction allowed only on the
+  last component) into a number of seconds. Years and months are not supported.
+  Malformed input must raise ValueError.
+
+why_it_matters:
+  impact: >-
+    Test problem for the verification circuit (artifact-tests). It exercises
+    acceptance tests shipped with the problem and run against submitted code
+    inside the sandbox.
+  beneficiaries:
+    - name: "Undone Science maintainers"
+      how_it_helps: "Continuous check that artifact-tests contracts work end to end."
+
+prior_art:
+  summary: >-
+    Many libraries parse ISO 8601 durations; this is a deliberately solved toy
+    problem used only for testing.
+  links:
+    - "https://en.wikipedia.org/wiki/ISO_8601#Durations"
+  not_solved_evidence: >-
+    Not applicable: this is a test problem that lives under examples/ and is
+    never offered as an open problem.
+
+contract:
+  type: artifact-tests
+  acceptance: >-
+    Every case in tests/cases.json passes: valid inputs return the expected
+    number of seconds within 1e-9, and invalid inputs raise ValueError.
+  verifier:
+    image: "python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+    path: verifier
+    command: ["python", "/verifier/verify.py"]
+    timeout_minutes: 5
+  failing_example: examples/failing
+  tests: tests
+
+data: []
+
+compute:
+  fits_ci: true
+  gpu: false
+  estimate: "seconds"
+
+difficulty: 1
+
+ethics:
+  no_personal_data: true
+  no_dangerous_dual_use: true
+  no_individual_medical_or_legal_advice: true
+  no_persuasion_of_real_people: true
+  no_unsupervised_real_world_actions: true
+
+proposer: demo
+created: 2026-12-01
+tags: [test, software]

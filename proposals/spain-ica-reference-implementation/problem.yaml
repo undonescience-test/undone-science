@@ -1,0 +1,93 @@
+schema_version: 1
+id: spain-ica-reference-implementation
+title: "Open, tested reference implementation of Spain's national Air Quality Index (ICA)"
+status: proposed
+statement: >-
+  Write a Python module ica.py that computes Spain's national Air Quality Index
+  (Índice Nacional de Calidad del Aire, ICA) from hourly measurements at one
+  station, following Orden TEC/351/2019 as modified by the Resolución de 2 de
+  septiembre de 2020 (BOE-A-2020-10426), and the conventions in README.md for
+  the points the regulation leaves open. The module must provide
+  classify(pollutant, concentration), which returns the category name or None,
+  and compute(hours), which returns the category of each pollutant and the
+  station index for the last hour of a chronological list of hourly
+  measurements. Gap filling with modelled CAMS data is out of scope.
+
+why_it_matters:
+  impact: >-
+    The ICA is the index the Spanish government uses to tell the public how
+    healthy the air is. It is published only as a live map of the last 48
+    hours, and the authors found no open implementation of the 2020
+    methodology. Citizen air-quality groups, journalists and researchers who
+    want to compute the index for past periods, for their own sensors, or for
+    other stations have to re-implement it by hand from a regulation that
+    leaves rounding, data completeness and the handling of erroneous values
+    unspecified. A small, open, tested reference implementation, with those
+    choices written down, makes results comparable and auditable.
+  beneficiaries:
+    - name: "Citizen air-quality monitoring groups and environmental organisations in Spain"
+      how_it_helps: "Compute the official index for historical data and their own sensors with a shared, tested tool."
+    - name: "Data journalists and researchers"
+      how_it_helps: "Reproducible ICA values for reports and studies instead of screenshots of the official map."
+
+prior_art:
+  summary: >-
+    The methodology is defined in Orden TEC/351/2019 and its annex as updated
+    in 2020 (bands for SO2, PM2.5, PM10, O3 and NO2; hourly values for NO2 and
+    SO2, 8-hour moving mean for O3, 24-hour moving mean for particulate matter;
+    the worst pollutant sets the index). MITECO publishes the index on its web
+    map. Searches of GitHub (December 2026) found only an implementation of the
+    Mexican ICA (NADF-009-AIRE-2017), a 2017 Node.js tool predating the
+    current Spanish index, and nothing implementing the 2020 Spanish
+    methodology.
+  links:
+    - "https://www.boe.es/buscar/act.php?id=BOE-A-2019-4494"
+    - "https://www.boe.es/buscar/doc.php?id=BOE-A-2020-10426"
+    - "https://www.miteco.gob.es/es/calidad-y-evaluacion-ambiental/temas/atmosfera-y-calidad-del-aire/visualizacion-datos-calidad-del-aire/ica.html"
+  not_solved_evidence: >-
+    GitHub repository searches for "indice calidad aire ICA", "calidad del aire
+    MITECO" and "TEC/351" on 2026-12-01 returned no implementation of the 2020
+    Spanish methodology; the closest results implement the Mexican index
+    (ManuelRuizJ/IAS_ICQ) or an older index (vidddd/ica, 2017). The MITECO page
+    offers the map but no code or library.
+
+contract:
+  type: artifact-tests
+  acceptance: >-
+    Every case in tests/cases.json passes: classify(pollutant, concentration)
+    and compute(hours) return exactly the expected values (category names,
+    None, or "sin datos"), and classify raises ValueError for an unknown
+    pollutant. The cases cover every band boundary of every pollutant,
+    rounding, invalid and erroneous values, moving-mean windows and their
+    completeness thresholds, and the worst-pollutant rule.
+  verifier:
+    image: "python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+    path: verifier
+    command: ["python", "/verifier/verify.py"]
+    timeout_minutes: 5
+  failing_example: examples/failing
+  tests: tests
+
+data: []
+
+compute:
+  fits_ci: true
+  gpu: false
+  estimate: "seconds"
+
+difficulty: null
+
+ethics:
+  no_personal_data: true
+  no_dangerous_dual_use: true
+  no_individual_medical_or_legal_advice: true
+  no_persuasion_of_real_people: true
+  no_unsupervised_real_world_actions: true
+  notes: >-
+    The index carries generic public health messages defined by the
+    regulation; the implementation only computes categories and gives no
+    individual advice.
+
+proposer: undonescience
+created: 2026-12-01
+tags: [air-quality, spain, software, public-health]

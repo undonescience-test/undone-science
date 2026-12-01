@@ -1,0 +1,6 @@
+# Normalise text to LF so hashes and verifiers behave the same on every OS.
+* text=auto eol=lf
+
+# Byte-exact files: their SHA-256 is pinned in problem.yaml.
+examples/mirror/** binary
+*.tar.gz binary

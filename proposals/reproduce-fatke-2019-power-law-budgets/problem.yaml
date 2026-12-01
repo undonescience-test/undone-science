@@ -1,0 +1,101 @@
+schema_version: 1
+id: reproduce-fatke-2019-power-law-budgets
+title: "Reproduce Tables 1-2 of Fatke's power-law note of caution (Political Analysis) from its replication package"
+status: proposed
+statement: >-
+  The replication package for Fatke, "How to assess power law behavior using
+  stochastic process methods: A note of caution" (Political Analysis; Harvard
+  Dataverse doi:10.7910/DVN/8DWAZW), deposits annual U.S. government outlays
+  1800-2004, the R script and the resulting tables. In the re-execution study of
+  Trisovic et al. (2022) the script failed. Make the main part of the analysis
+  run, offline, in the pinned environment rocker/r-ver 4.4.2, changing as
+  little as possible, so that it regenerates table1.csv and table2.csv matching
+  the deposited originals (deterministic values to their printed 3 decimals,
+  bootstrap values within statistical tolerance), and document every change.
+
+why_it_matters:
+  impact: >-
+    The paper warns political scientists about how power-law behaviour in
+    budget changes is assessed, a question behind punctuated-equilibrium
+    theory of policy change. Its own replication package no longer runs as
+    deposited (among other things, Dataverse converted budget.csv to
+    budget.tab, and the code relies on old random-number behaviour). Making it
+    run again, with the changes documented, confirms the published estimates
+    and gives a working, citable pipeline to anyone applying the method.
+  beneficiaries:
+    - name: "The article's author and readers of Political Analysis"
+      how_it_helps: "Confirms (or questions) Tables 1-2 with a package that runs today, with every change documented."
+    - name: "Researchers applying power-law tests to budget and policy data"
+      how_it_helps: "A working reference pipeline built on the poweRlaw package."
+
+prior_art:
+  summary: >-
+    Trisovic, Lau, Pasquier and Crosas (2022, Scientific Data 9:60) re-executed
+    the R files of more than 2,000 Harvard Dataverse replication packages; their
+    run log (doi:10.7910/DVN/UZLXSZ, run_log_r40_env.csv) records that this
+    package's script failed in R 4.0 ("object 'conpl' not found", the poweRlaw
+    class). The script reads budget.csv, which Dataverse serves as budget.tab
+    unless the original format is requested, uses parallel bootstraps with
+    threads=7, and notes that R > 3.6 needs sample.kind="Rounding" to obtain
+    the published numbers.
+  links:
+    - "https://doi.org/10.7910/DVN/8DWAZW"
+    - "https://doi.org/10.1038/s41597-022-01143-6"
+    - "https://doi.org/10.7910/DVN/UZLXSZ"
+  not_solved_evidence: >-
+    On 2026-12-01 the Dataverse dataset was at version 1, unchanged since
+    deposit; searches of the dataset DOI and title on ReScience C and GitHub
+    found no reproduction.
+
+contract:
+  type: reproducible-computation
+  acceptance: >-
+    The verifier copies the deposited data and the submission into a work
+    directory, installs the submission's vendored R packages offline, runs
+    Rscript run.R (time limit 120 minutes, no network) and compares table1.csv
+    and table2.csv with the deposited originals: n and n_tail exactly; median,
+    sigma, x_max, x_min, alpha and every value of table 2 within 0.002; the
+    bootstrap standard errors within 30 % relative; the bootstrap p values
+    within 0.07. It then runs again with the last five years removed from
+    budget.csv and checks that n, median, sigma and x_max in table1.csv follow
+    the perturbed data.
+  verifier:
+    image: "rocker/r-ver:4.4.2@sha256:df26749182af64d5263bf64149d51a427b476ed28c4e046997143be3f97fdd7c"
+    path: verifier
+    command: ["Rscript", "/verifier/verify.R"]
+    timeout_minutes: 300
+  failing_example: examples/failing
+  tolerance:
+    absolute: 0.002
+    relative: 0.30
+
+data:
+  - name: "budget.csv (deposited data, original format)"
+    url: "https://dataverse.harvard.edu/api/access/datafile/3417670?format=original"
+    filename: budget.csv
+    license: CC0-1.0
+    sha256: "c6d33c6a054f70cdfda08d187d83c309b132f088b6bbe02a4b890fc999d3e606"
+    citation: "Fatke, Matthias, 2019, Replication Data for: How to assess power law behavior using stochastic process methods: A note of caution, Harvard Dataverse, doi:10.7910/DVN/8DWAZW. Data originally collected by Breunig and Jones (2011), doi:10.1093/pan/mpq038."
+  - name: "replication_noteofcaution_pa.R (deposited original script, to be repaired)"
+    url: "https://dataverse.harvard.edu/api/access/datafile/3429379"
+    filename: replication_noteofcaution_pa.R
+    license: CC0-1.0
+    sha256: "e21e660a75dc0dab1e3f1d4076789779b8d514f209c4c248602790b859f09f54"
+
+compute:
+  fits_ci: true
+  gpu: false
+  estimate: "the author reports about 4 minutes for the main part on a 4-core laptop; the verifier runs it twice"
+
+difficulty: null
+
+ethics:
+  no_personal_data: true
+  no_dangerous_dual_use: true
+  no_individual_medical_or_legal_advice: true
+  no_persuasion_of_real_people: true
+  no_unsupervised_real_world_actions: true
+
+proposer: undonescience
+created: 2026-12-01
+tags: [reproduction, political-science, r, dataverse, power-laws]

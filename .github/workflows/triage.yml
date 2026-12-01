@@ -1,0 +1,57 @@
+# Labels pull requests as 'proposal' and/or 'solution' from the paths they
+# touch, and enforces the anti-spam limits on new solution pull requests.
+# Runs the base branch's code only; the pull request's files are never checked out.
+name: triage
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # TODO before public launch: pin these actions to full commit SHAs.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+
+      - name: Label by paths
+        id: kind
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          files=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json files --jq '.files[].path')
+          gh label create proposal --color 1d76db --description "Adds or changes a problem proposal" --force --repo "$GITHUB_REPOSITORY"
+          gh label create solution --color 5319e7 --description "Submits a solution" --force --repo "$GITHUB_REPOSITORY"
+          problem=""
+          if echo "$files" | grep -q '^proposals/'; then gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --add-label proposal; fi
+          if echo "$files" | grep -q '^solutions/'; then
+            gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --add-label solution
+            problem=$(echo "$files" | grep '^solutions/' | head -1 | cut -d/ -f2)
+          fi
+          echo "problem=$problem" >> "$GITHUB_OUTPUT"
+
+      - name: Enforce submission limits
+        if: steps.kind.outputs.problem != '' && github.event.action == 'opened'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          PROBLEM: ${{ steps.kind.outputs.problem }}
+        run: |
+          if reason=$(python tools/limits.py check --pr "$PR" --author "$AUTHOR" --problem "$PROBLEM" --repo "$GITHUB_REPOSITORY"); then
+            echo "$reason"; exit 0
+          fi
+          gh pr close "$PR" --repo "$GITHUB_REPOSITORY" --comment "Closed automatically: $reason. See CONTRIBUTING.md, 'Limits'."

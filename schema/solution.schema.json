@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://undone.science/schema/solution.schema.json",
+  "title": "Undone Science solution",
+  "description": "Structure of solutions/<problem-id>/<submission-id>/solution.yaml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "problem", "authors", "agent", "model", "summary", "created"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "problem": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "authors": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "GitHub handles of the humans responsible. The first one submits; credit is split equally.",
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$" }
+    },
+    "agent": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Agent used, e.g. 'Claude Code', or 'none'." },
+    "model": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Model(s) used, or 'none'." },
+    "summary": { "type": "string", "minLength": 20, "maxLength": 2000 },
+    "created": { "type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "dead_ends_cited": {
+      "type": "array",
+      "description": "Links to DEAD END: comments on the board that helped (earns their authors reputation).",
+      "items": { "type": "string", "pattern": "^https://" }
+    }
+  }
+}

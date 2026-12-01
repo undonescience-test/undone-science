@@ -1,0 +1,99 @@
+schema_version: 1
+id: reproduce-mauerer-2019-party-intercepts
+title: "Reproduce Table 1 of Mauerer (2019, Political Analysis) from its deposited replication package"
+status: proposed
+statement: >-
+  The replication package for Mauerer (2019), "The Neglected Role and
+  Variability of Party Intercepts in the Spatial Valence Approach" (Political
+  Analysis; Harvard Dataverse doi:10.7910/DVN/PIV1KX), deposits the data, the R
+  script and the resulting Table1.txt. In the large-scale re-execution study of
+  Trisovic et al. (2022) the script failed. Make the deposited analysis run,
+  offline, in the pinned environment rocker/r-ver 4.4.2, changing as little as
+  possible, so that it regenerates Table1.txt matching the deposited original
+  within 1e-6 + 1e-4 relative, and document every change and its reason.
+
+why_it_matters:
+  impact: >-
+    Journals require replication packages so that published results can be
+    checked, yet in a systematic re-execution of more than 2,000 Dataverse
+    replication packages, 74% of R files failed (Trisovic et al. 2022). Each
+    package that is made to run again, with the changes documented, confirms
+    or questions a published result and shows what breaks over time (missing
+    working-directory paths, evolving package APIs). The repaired package can
+    be offered back to the authors and the journal.
+  beneficiaries:
+    - name: "The article's author and readers of Political Analysis"
+      how_it_helps: "Confirms (or questions) Table 1 with a package that runs today, with every change documented."
+    - name: "Research software and reproducibility community (Harvard Dataverse, Trisovic et al.)"
+      how_it_helps: "A documented case of what breaks in deposited R code and how to fix it."
+
+prior_art:
+  summary: >-
+    Trisovic, Lau, Pasquier and Crosas (2022, Scientific Data 9:60) re-executed
+    the R files of more than 2,000 Harvard Dataverse replication packages; their
+    run log (doi:10.7910/DVN/UZLXSZ, file run_log_r40_env.csv) records that the
+    only R file of this package failed in R 4.0 with "could not find function
+    'mlogit'". The script also calls setwd("...") with a placeholder path. The
+    deposited Table1.txt stores the original results at full precision.
+  links:
+    - "https://doi.org/10.7910/DVN/PIV1KX"
+    - "https://doi.org/10.1038/s41597-022-01143-6"
+    - "https://doi.org/10.7910/DVN/UZLXSZ"
+  not_solved_evidence: >-
+    On 2026-12-01 the Dataverse dataset was at version 1 (unchanged since
+    deposit), with no updated code; no reproduction of this package was found
+    by searching the dataset DOI and title, ReScience C and GitHub.
+
+contract:
+  type: reproducible-computation
+  acceptance: >-
+    The verifier copies the deposited data and the submission into a work
+    directory, installs the submission's vendored R packages offline, runs
+    Rscript run.R (time limit 60 minutes, no network), and compares the
+    Table1.txt it writes with the deposited original (reference/Table1.txt):
+    same shape and missing cells, every number within 1e-6 + 1e-4 times the
+    original value, and the footer values N, logLik, AIC and BIC within the
+    same tolerance.
+  verifier:
+    image: "rocker/r-ver:4.4.2@sha256:df26749182af64d5263bf64149d51a427b476ed28c4e046997143be3f97fdd7c"
+    path: verifier
+    command: ["Rscript", "/verifier/verify.R"]
+    timeout_minutes: 90
+  failing_example: examples/failing
+  tolerance:
+    absolute: 0.000001
+    relative: 0.0001
+
+data:
+  - name: "Election_Data.RData (deposited data)"
+    url: "https://dataverse.harvard.edu/api/access/datafile/3597180"
+    filename: Election_Data.RData
+    license: CC0-1.0
+    sha256: "6201c849c7601319313075885e0cdf6daddb300b8e23419d8908e10fad927a8d"
+    citation: "Mauerer, Ingrid, 2019, Replication Code and Data for: The Neglected Role and Variability of Party Intercepts in the Spatial Valence Approach, Harvard Dataverse, doi:10.7910/DVN/PIV1KX"
+  - name: "Election_Data_Command_File.R (deposited original script, to be repaired)"
+    url: "https://dataverse.harvard.edu/api/access/datafile/3597181"
+    filename: Election_Data_Command_File.R
+    license: CC0-1.0
+    sha256: "8f4302fc0b69007437af80a4beca27812118890000663923ece9d5d8978934de"
+
+compute:
+  fits_ci: true
+  gpu: false
+  estimate: "seconds to minutes (the author reports a marginal running time)"
+
+difficulty: null
+
+ethics:
+  no_personal_data: true
+  no_dangerous_dual_use: true
+  no_individual_medical_or_legal_advice: true
+  no_persuasion_of_real_people: true
+  no_unsupervised_real_world_actions: true
+  notes: >-
+    The deposited survey data is anonymised and published under CC0 by the
+    author; the problem only re-runs the published analysis.
+
+proposer: undonescience
+created: 2026-12-01
+tags: [reproduction, political-science, r, dataverse]

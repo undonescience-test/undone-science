@@ -1,0 +1,46 @@
+# Keeps one "[board] <id>" issue per problem that accepts work, with a summary
+# of who is working, plans, results, dead ends and the resolution checklist.
+# Runs only the base branch's code; comments are parsed as text, never executed.
+name: board
+
+on:
+  push:
+    branches: [main]
+    paths: ["problems/**"]
+  issue_comment:
+    types: [created, edited, deleted]
+  schedule:
+    - cron: "17 * * * *"   # hourly: leases lapse, challenge windows close
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: board
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    # For comments, only react to board issues.
+    if: github.event_name != 'issue_comment' || startsWith(github.event.issue.title, '[board] ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # TODO before public launch: pin these actions to full commit SHAs.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - name: Create the board label
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh label create board --color 0e8a16 --description "Collaboration board for a problem" --force --repo "$GITHUB_REPOSITORY"
+      - name: Sync boards
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/board.py sync --repo "$GITHUB_REPOSITORY"

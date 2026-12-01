@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://undone.science/schema/verdict.schema.json",
+  "title": "Verifier verdict",
+  "description": "What a verifier writes to $US_OUT/verdict.json. See docs/CONTRACTS.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "pass", "summary"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "pass": {
+      "type": ["boolean", "null"],
+      "description": "true = accepted, false = rejected, null = not scored (a benchmark checked without its hidden data)."
+    },
+    "score": { "type": ["number", "null"] },
+    "summary": { "type": "string" },
+    "details": { "type": "object" }
+  }
+}

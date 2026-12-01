@@ -1,0 +1,109 @@
+# Authoritative values for the rules described in GOVERNANCE.md, REPUTATION.md,
+# CONTRIBUTING.md and docs/CONTRACTS.md. The prose documents explain each value;
+# this file wins if they ever disagree. Tools read their thresholds from here.
+#
+# Changing any value is a rule change and follows GOVERNANCE.md, "Changing the rules".
+
+schema_version: 1
+
+project:
+  repository: undonescience/undone-science   # owner/name on GitHub
+  board_label: board
+  labels:                                     # applied by workflows; used by the reputation script
+    proposal: proposal
+    solution: solution
+    verified: verified
+    rejected: rejected
+    fault: fault
+    spam: spam
+    challenge_accepted: challenge-accepted
+    challenge_frivolous: challenge-frivolous
+
+governance:
+  phase: 0                              # 0 = founding maintainer, 1 = elected council, 2 = rules voted by reviewers
+  phase1_trigger_active_contributors: 15
+  active_window_months: 6               # "active" = at least one accepted solution or review in this window
+  council_size: 5
+  council_term_months: 12
+  rule_change_comment_days: 14
+  phase2_rule_change_majority: 0.667    # share of votes cast
+  phase2_rule_change_quorum: 10         # minimum number of votes cast
+
+admission:
+  min_approvals: 2                      # from established reviewers other than the proposer
+  min_open_days: 7
+  subproblem_min_approvals: 1
+
+reviewer:                               # "established reviewer"
+  min_account_age_days: 90
+  min_accepted_contributions: 1
+  min_reputation: 10
+
+resolution:
+  challenge_window_days: 14
+
+contracts:
+  enabled_types:                        # MVP: only types a machine can check in CI
+    - reproducible-computation
+    - benchmark
+    - artifact-tests
+  planned_types:                        # recognised but not yet accepted
+    - replication
+    - prediction
+    - structured-review
+  require_fits_ci: true                 # MVP: verification must fit a standard GitHub-hosted runner
+  max_timeout_minutes: 360
+  difficulty_min: 1
+  difficulty_max: 10
+
+verifier:                               # resources given to every verifier container
+  memory_gb: 12
+  cpus: 4
+  pids_limit: 512
+  tmpfs_mb: 1024
+  max_summary_chars: 1000               # longer verdict summaries are truncated
+
+submissions:
+  max_files: 500
+  max_file_mb: 20
+  max_total_mb: 50
+
+collaboration:
+  lease_hours: 24
+
+anti_spam:
+  max_open_solution_prs_per_problem: 2  # per account
+  max_open_solution_prs_total: 10       # per account
+  throttle_window_prs: 20
+  throttle_rejection_rate: 0.8
+  throttle_days: 7
+
+reputation:
+  points_per_difficulty: 10             # a solved problem is worth difficulty x 10 (10-100)
+  proposer_share: 0.2
+  review_points: 2
+  challenge_share: 0.5
+  dead_end_points: 1
+  improvement_decay: 0.5                # benchmark records after resolution: 0.5, 0.25, ...
+  penalty_spam_pr: 2
+  penalty_frivolous_challenge: 5
+
+data:
+  # SPDX identifiers of licences accepted for input data. Share-alike data
+  # (CC-BY-SA-4.0, ODbL-1.0, CDLA-Sharing-1.0) is allowed, but outputs derived
+  # from it must keep that licence; the problem README must say so.
+  allowed_licenses:
+    - CC0-1.0
+    - PDDL-1.0
+    - CC-BY-4.0
+    - CC-BY-SA-4.0
+    - ODC-By-1.0
+    - ODbL-1.0
+    - CDLA-Permissive-2.0
+    - CDLA-Sharing-1.0
+    - OGL-UK-3.0
+    - etalab-2.0
+    - MIT
+    - Apache-2.0
+    - BSD-3-Clause
+    - LicenseRef-public-domain

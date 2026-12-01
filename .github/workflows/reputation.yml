@@ -1,0 +1,46 @@
+# Recomputes reputation daily and publishes it in the "[reputation] leaderboard"
+# issue, plus the full ledger as a workflow artifact. Anyone can rerun
+# tools/reputation.py and compare.
+name: reputation
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  reputation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # TODO before public launch: pin these actions to full commit SHAs.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - name: Compute
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/reputation.py compute --repo "$GITHUB_REPOSITORY" --json reputation.json --markdown reputation.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search '"[reputation] leaderboard" in:title' --json number --jq '.[0].number')
+          if [ -z "$number" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "[reputation] leaderboard" --body-file reputation.md
+          else
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file reputation.md
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reputation-ledger
+          path: reputation.json

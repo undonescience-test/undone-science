@@ -1,0 +1,80 @@
+# Template for a new problem. Copy this whole directory to proposals/<your-id>/
+# and replace every value. Field reference: schema/problem.schema.json.
+# Rules: CONTRIBUTING.md ("Proposing a problem") and docs/CONTRACTS.md.
+#
+# The values below describe a toy problem so that the template itself passes
+# the validator. Anything that looks like a hash or a digest is a placeholder.
+
+schema_version: 1
+id: example-problem                       # kebab-case, equal to the directory name
+title: "Example: reproduce the 1991-2020 mean of an open temperature series"
+status: proposed                          # always 'proposed' in a proposal
+statement: >-
+  Using the station series listed under data, compute the arithmetic mean of the
+  monthly mean temperature for January 1991 to December 2020 inclusive, ignoring
+  months flagged as missing, and report it in degrees Celsius.
+
+why_it_matters:
+  impact: >-
+    A toy example. A real problem explains who will use the result, what
+    decision or piece of knowledge it unblocks, and why nobody has done it.
+  beneficiaries:
+    - name: "Example citizen-science weather network"
+      how_it_helps: "Gives volunteers a checked reference value for their station."
+      public_channel: "https://example.org/forum"   # public place to announce the result; never a personal address
+
+prior_art:
+  summary: >-
+    Describe what exists: papers, datasets, tools, earlier attempts, and how far
+    they got.
+  links:
+    - "https://example.org/related-work"
+  not_solved_evidence: >-
+    Describe where you searched (databases, forums, the project's own issue
+    tracker) and why you believe nobody has published this result.
+
+contract:
+  type: reproducible-computation          # reproducible-computation | benchmark | artifact-tests
+  acceptance: >-
+    The submission's answer.json contains a number within the tolerance below of
+    the value the verifier computes from the hash-checked input data.
+  verifier:
+    image: "python:3.12-slim@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    path: verifier                         # mounted read-only at /verifier
+    command: ["python", "/verifier/verify.py"]
+    timeout_minutes: 10
+  failing_example: examples/failing        # a trivial submission the verifier must reject
+  tolerance:                               # reproducible-computation only
+    absolute: 0.01
+  # benchmark only:
+  # metric: {name: macro_f1, direction: maximize, threshold: 0.8}
+  # hidden_data: {sha256: "<64 hex>", custodian: maintainers}
+  # artifact-tests only:
+  # tests: tests
+
+data:
+  - name: "Example station monthly series"
+    url: "https://example.org/data/station.csv"
+    license: CC-BY-4.0                     # SPDX id from governance/parameters.yaml
+    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    citation: "Example Network (2026). Station monthly series."
+
+compute:
+  fits_ci: true
+  gpu: false
+  estimate: "seconds on a laptop"
+
+difficulty: null                           # set by reviewers at admission (1-10)
+
+ethics:                                    # all must be true; see ETHICS.md
+  no_personal_data: true
+  no_dangerous_dual_use: true
+  no_individual_medical_or_legal_advice: true
+  no_persuasion_of_real_people: true
+  no_unsupervised_real_world_actions: true
+  notes: ""
+
+proposer: your-github-handle
+created: 2026-12-01
+tags: [climate, reproduction]
+# parent: id-of-parent-problem            # only for subproblems

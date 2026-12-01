@@ -1,0 +1,74 @@
+# Validates proposals and problems, tests the tools, and runs the whole
+# verification circuit on the example problems.
+# Runs untrusted contributor content: no secrets, read-only token.
+name: validate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # TODO before public launch: pin these actions to full commit SHAs.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - name: Test the tools
+        run: python -m pytest -q tests
+      - name: Validate proposals and problems
+        run: python tools/validate_problem.py
+      - name: Validate example problems
+        run: python tools/validate_problem.py --root examples --config-root .
+
+  # Every proposal or problem touched by a pull request must prove that its
+  # verifier rejects its failing example, inside the real sandbox.
+  self-test:
+    if: github.event_name == 'pull_request'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - name: Self-test changed problems
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          dirs=$(python tools/ci.py changed-problems --base "$BASE_SHA")
+          if [ -z "$dirs" ]; then echo "No proposal or problem changed."; exit 0; fi
+          # shellcheck disable=SC2086
+          python tools/ci.py self-test $dirs --engine docker
+
+  # The full circuit (data fetch, sandbox, verdicts, hidden data) on the
+  # example problems: failing examples must fail, demo solutions must pass.
+  e2e:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - name: End-to-end verification circuit
+        run: python tools/ci.py e2e --engine docker

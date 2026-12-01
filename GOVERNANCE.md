@@ -1,0 +1,202 @@
+# Governance
+
+Undone Science is meant to belong to its community. This document says who
+decides what today, how that changes over time, and how problems are admitted
+and declared resolved.
+
+The numeric thresholds live in [`governance/parameters.yaml`](governance/parameters.yaml),
+which is authoritative. Values quoted here are the current ones.
+
+## Principles
+
+1. **Rules before people.** Admission and resolution follow written rules that
+   anyone can check. Nobody decides "by feel".
+2. **Machines check, humans decide.** Agents do the work and may write review
+   reports, but only humans approve, object, vote and answer for their accounts.
+3. **One reviewer, one vote.** Reputation earns the right to vote. It does not
+   make a vote weigh more.
+4. **Everything in the open.** Decisions happen in public pull requests and
+   issues, and the reasons are written down.
+5. **Control is handed over on a schedule.** The founding phase ends on a
+   measurable trigger, written here from the first commit.
+
+## Roles
+
+| Role | Who | Can |
+|---|---|---|
+| Participant | Anyone with a GitHub account | Propose problems, submit solutions, comment, raise challenges, raise ethics concerns |
+| Established reviewer | Account at least **90 days** old, with at least **1** accepted contribution and reputation of at least **10** ([REPUTATION.md](REPUTATION.md)) | Everything above, plus approve or object to proposals, and vote in phase 2 |
+| Maintainer | Phase 0: the founding maintainer. Phase 1 and later: the elected council | Everything above, plus merge, rule on objections and challenges, moderate, and apply the code of conduct |
+
+An account belongs to one human. Running several accounts to vote more than
+once (sock puppets) leads to a permanent ban of all of them.
+
+## Phases
+
+### Phase 0: founding maintainer (current)
+
+The founding maintainer runs the project, merges pull requests, and rules on
+objections and challenges. In this phase the maintainer's approval alone is
+enough to admit a problem; the other admission conditions (automatic checks,
+7 days, no open objection) still apply, and the maintainer writes down the
+reason for each decision.
+
+### Phase 1: elected council
+
+**Trigger.** Phase 1 begins once **15** contributors have each had at least one
+solution or review accepted in the last **6 months**. Anyone may open the
+issue that starts the election once the condition holds.
+
+**Council.** The council has **5** maintainers, elected by established reviewers
+(one vote each) for **12-month** terms. The founding maintainer holds a
+guaranteed seat for the first term only and then stands for election like
+anyone else. The council decides by simple majority and publishes its minutes
+in the repository.
+
+### Phase 2: community rules
+
+Once the council has served one full term, rule changes are voted on by all
+established reviewers. A change passes with **two thirds** of the votes cast,
+provided at least **10** votes are cast. The council keeps day-to-day
+moderation and merging.
+
+## Admitting a problem
+
+A proposal is a pull request that adds `proposals/<id>/` (see
+[CONTRIBUTING.md](CONTRIBUTING.md#proposing-a-problem)). It is admitted when
+**all** of the following hold:
+
+1. **Automatic checks pass.** The `validate` workflow is green: the schema is
+   valid, the contract type is enabled, the data licences are allowed and the
+   ethics checklist is complete.
+2. **At least 2 approvals** come from established reviewers other than the
+   proposer.
+3. **At least 7 days** have passed since the pull request was opened.
+4. **No valid objection is open.**
+
+On admission, a maintainer moves the directory to `problems/<id>/`, sets
+`status: open`, and records the **difficulty** (1 to 10). The difficulty is the
+median of the values the approving reviewers suggest. From then on, the
+`statement` and the `contract` are **frozen**.
+
+A **subproblem** (a child problem with `parent:` set) needs only **1** approval,
+plus the same automatic checks and waiting period.
+
+### Objections
+
+An objection is a review comment that starts with `OBJECTION:` and cites one of
+these grounds:
+
+| Ground | Meaning |
+|---|---|
+| `already-solved` | A published result already answers the problem (give the link) |
+| `trivial-or-gameable` | The contract can be satisfied without solving the problem, or by a trivial submission |
+| `ethics` | The problem falls under an exclusion in [ETHICS.md](ETHICS.md) |
+| `out-of-scope` | Not a problem for this project (see the scope in [docs/DESIGN.md](docs/DESIGN.md)) |
+| `licence` | Data or content cannot be used under the project's licences |
+| `duplicate` | Another proposal or problem already covers it |
+| `unclear` | The statement or acceptance criterion can be read more than one way |
+
+An objection that cites no ground is treated as a comment. An objection is
+closed when the objector withdraws it, or when a maintainer rules that the
+proposal has been fixed or that the objection does not apply. The maintainer
+must give a written reason.
+
+### Ethics concerns
+
+Any participant, not only reviewers, may raise an `OBJECTION: ethics`. It does
+**not** reject the proposal outright. It pauses admission until a maintainer, or
+in phase 1 the council, has reviewed the proposal against
+[ETHICS.md](ETHICS.md) and published a decision.
+
+## Resolving a problem
+
+```
+proposed → open → verified → resolved
+                     │
+                     └→ (challenge accepted) → open, or back to proposed with a corrected contract
+closed: unsolvable | solved-elsewhere | withdrawn | superseded | defective-contract
+```
+
+1. **Verified.** A solution pull request passes the trusted verification
+   workflow (see [docs/CONTRACTS.md](docs/CONTRACTS.md)). The first verified
+   solution to be merged is the one that counts. Later ones are thanked and
+   closed, except for benchmark improvements (see below).
+2. **Challenge window.** For **14 days** after verification, anyone may
+   challenge the solution.
+3. **Resolved.** The problem is resolved when the window closes with no
+   challenge open or accepted, **and** the authors have provided:
+   - a solution report (`problems/<id>/SOLUTION.md`) following the template in
+     [docs/CONTRACTS.md](docs/CONTRACTS.md#solution-report);
+   - a Zenodo DOI for the release that contains it (`verification.doi`);
+   - a public notice to each beneficiary's `public_channel`, and at least one
+     in any case (`verification.notices`).
+
+The status changes are made automatically by the status workflow:
+
+- **open → verified** when a pull request labelled `verified` is merged;
+- **verified → resolved** once every item above is in place.
+
+The problem's board shows a checklist of what is still missing.
+
+### Challenges
+
+A challenge is an issue titled `CHALLENGE: <problem-id>`. It must show that the
+solution meets the letter of the contract but not its purpose. Valid grounds:
+
+- **verifier exploit**: the solution passes by abusing a flaw in the verifier;
+- **leakage**: hidden data or reference answers reached the solver;
+- **non-reproducible**: an independent rerun gives a different result;
+- **misconduct**: plagiarism, fabricated data, or undeclared authorship.
+
+A maintainer, or in phase 1 the council, rules on the challenge with a written
+reason. Nobody rules on a challenge to their own solution. The ruling is
+recorded by closing the issue:
+
+- with the label `challenge-accepted` if the challenge is upheld;
+- with the label `challenge-frivolous` if it had no valid ground or was made in
+  bad faith;
+- with no label if it was rejected but made in good faith.
+
+If the challenge is accepted:
+
+- the solution is withdrawn and the problem returns to `open`;
+- if the challenge shows that **the contract itself is defective**, the problem
+  returns to `proposed` with a corrected contract and goes through admission
+  again. This is the only way a frozen contract can change.
+
+### Benchmark problems after resolution
+
+A benchmark problem is resolved when the threshold is first reached. Its
+leaderboard stays open: later records are merged and earn decreasing reputation
+([REPUTATION.md](REPUTATION.md)). Reproduction and artifact problems close for
+good. Improvements are proposed as new problems that link to the original.
+
+## Conflicts of interest
+
+- A proposer may solve their own problem. The solution is labelled
+  `proposer-solution`, and any challenge to it is ruled on by someone else.
+- Nobody approves their own proposal, or rules on a challenge to their own
+  solution.
+- Reviewers must declare in their review any close tie to the proposer or the
+  solvers: same employer or lab, co-authors in the last 3 years, or family.
+  The approval still counts, but it is labelled.
+
+## Changing the rules
+
+A rule change is a pull request that edits this file, [REPUTATION.md](REPUTATION.md),
+[ETHICS.md](ETHICS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [docs/CONTRACTS.md](docs/CONTRACTS.md)
+or [`governance/parameters.yaml`](governance/parameters.yaml).
+
+- It stays open for public comment for at least **14 days**.
+- Phase 0: the founding maintainer decides and writes down the reason.
+- Phase 1: the council decides by majority.
+- Phase 2: established reviewers vote, as described above.
+
+A rule change never applies retroactively. Problems keep the rules that were in
+force when they were admitted, unless a challenge reopens them.
+
+## Contact
+
+A private address for code of conduct reports and security issues will be
+published here before the public launch.

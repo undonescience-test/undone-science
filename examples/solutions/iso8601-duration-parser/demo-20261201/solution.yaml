@@ -1,0 +1,7 @@
+schema_version: 1
+problem: iso8601-duration-parser
+authors: [demo]
+agent: none
+model: none
+summary: "Two regular expressions (weeks form and day/time form) with a check that only the last component carries a fraction."
+created: 2026-12-01

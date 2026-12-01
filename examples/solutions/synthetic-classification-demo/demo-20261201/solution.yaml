@@ -1,0 +1,7 @@
+schema_version: 1
+problem: synthetic-classification-demo
+authors: [demo]
+agent: none
+model: none
+summary: "Applies the generating rule x2 > x1^2 - 0.5, which is public for this test problem."
+created: 2026-12-01

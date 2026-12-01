@@ -1,0 +1,98 @@
+# Trusted verdict on a solution pull request.
+#
+# Security model (see docs/CONTRACTS.md, "Two workflows"):
+# - Runs on pull_request_target, so the workflow, the tools and the problem's
+#   verifier all come from the BASE branch. Code from the pull request is never
+#   executed on the runner.
+# - From the pull request, only the files of the single submission directory are
+#   checked out, as data. Symlinks are rejected before anything runs.
+# - The submission is evaluated by the problem's verifier inside an offline,
+#   read-only, unprivileged container. Secrets are never passed to it.
+# - Untrusted strings reach shell steps only through environment variables.
+name: verdict
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    paths: ["solutions/**"]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: verdict-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verdict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 380
+    steps:
+      # TODO before public launch: pin these actions to full commit SHAs.
+      - name: Check out the base branch (trusted code only)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+
+      - name: Bring in the submission files, as data
+        id: sub
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git fetch --no-tags origin "+refs/pull/${PR}/head:refs/remotes/pr/head"
+          if [ "$(git rev-parse refs/remotes/pr/head)" != "$HEAD_SHA" ]; then
+            echo "The pull request changed while this run started; the newer run will decide."
+            exit 1
+          fi
+          dir=$(python tools/ci.py submission --base "$BASE_SHA" --head "$HEAD_SHA")
+          git checkout "$HEAD_SHA" -- "$dir"
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - name: Run the verifier
+        id: verdict
+        env:
+          SUB: ${{ steps.sub.outputs.dir }}
+          HIDDEN_DATA_REPO: ${{ vars.HIDDEN_DATA_REPO }}
+          HIDDEN_DATA_TOKEN: ${{ secrets.HIDDEN_DATA_TOKEN }}
+        run: |
+          set +e
+          args=()
+          if [ -n "$HIDDEN_DATA_REPO" ]; then args+=(--hidden-repo "$HIDDEN_DATA_REPO"); fi
+          python tools/ci.py verify "$SUB" --engine docker --trusted --report-dir report "${args[@]}"
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CODE: ${{ steps.verdict.outputs.code }}
+        run: |
+          case "$CODE" in
+            0) label=verified ;;
+            1) label=rejected ;;
+            *) label=fault ;;
+          esac
+          gh label create verified --color 2da44e --description "Passed the trusted verdict" --force --repo "$GITHUB_REPOSITORY"
+          gh label create rejected --color cf222e --description "Failed the trusted verdict" --force --repo "$GITHUB_REPOSITORY"
+          gh label create fault --color bf8700 --description "Verifier or infrastructure fault" --force --repo "$GITHUB_REPOSITORY"
+          gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label verified --remove-label rejected --remove-label fault || true
+          gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --add-label "$label"
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report/report.md
+          test "$CODE" = 0
+
+      - name: Explain a malformed pull request
+        if: failure() && steps.sub.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "No verdict: a solution pull request must add files under exactly one \`solutions/<problem-id>/<submission-id>/\` directory and change nothing else. See CONTRIBUTING.md."

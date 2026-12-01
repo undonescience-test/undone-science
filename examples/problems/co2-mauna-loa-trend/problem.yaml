@@ -1,0 +1,69 @@
+schema_version: 1
+id: co2-mauna-loa-trend
+title: "Test problem: linear trend of Mauna Loa annual mean CO2, 1960-2020"
+status: open
+statement: >-
+  Using the NOAA Mauna Loa annual mean CO2 series listed under data, compute the
+  ordinary least-squares slope of the annual mean (ppm) against the year, for
+  the years 1960 to 2020 inclusive, and report it in ppm per year. The
+  submission must contain a program that computes the value from the raw data.
+
+why_it_matters:
+  impact: >-
+    Test problem for the verification circuit (reproducible-computation). It
+    exercises downloading pinned open data, running submitted code offline, and
+    comparing against a reference value within a tolerance.
+  beneficiaries:
+    - name: "Undone Science maintainers"
+      how_it_helps: "Continuous check that reproducible-computation contracts work end to end."
+
+prior_art:
+  summary: >-
+    The trend in atmospheric CO2 at Mauna Loa is published and widely known;
+    this is a deliberately solved toy problem used only for testing.
+  links:
+    - "https://gml.noaa.gov/ccgg/trends/"
+  not_solved_evidence: >-
+    Not applicable: this is a test problem that lives under examples/ and is
+    never offered as an open problem.
+
+contract:
+  type: reproducible-computation
+  acceptance: >-
+    The verifier runs the submission's compute.py offline with the input data
+    in $US_DATA. The program must write {"value": <slope>} to
+    $US_RESULT/result.json, and the value must be within 0.001 ppm/year of the
+    reference 1.613318.
+  verifier:
+    image: "python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
+    path: verifier
+    command: ["python", "/verifier/verify.py"]
+    timeout_minutes: 5
+  failing_example: examples/failing
+  tolerance:
+    absolute: 0.001
+
+data:
+  - name: "NOAA GML Mauna Loa annual mean CO2 (datasets/co2-ppm, pinned commit)"
+    url: "https://raw.githubusercontent.com/datasets/co2-ppm/f05404a4884d147a1f8bbc6d88a2ec8082c686e6/data/co2-annmean-mlo.csv"
+    license: PDDL-1.0
+    sha256: "b1548ededea6f9b7eecac370753de8d8da6e0afafe1041f749a11db78c2e33c4"
+    citation: "Lan, X., Tans, P. and Thoning, K.W.: Trends in globally-averaged CO2 determined from NOAA Global Monitoring Laboratory measurements."
+
+compute:
+  fits_ci: true
+  gpu: false
+  estimate: "under a second"
+
+difficulty: 1
+
+ethics:
+  no_personal_data: true
+  no_dangerous_dual_use: true
+  no_individual_medical_or_legal_advice: true
+  no_persuasion_of_real_people: true
+  no_unsupervised_real_world_actions: true
+
+proposer: demo
+created: 2026-12-01
+tags: [test, climate, reproduction]

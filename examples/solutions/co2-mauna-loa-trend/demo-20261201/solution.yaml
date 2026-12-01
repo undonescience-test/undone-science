@@ -1,0 +1,7 @@
+schema_version: 1
+problem: co2-mauna-loa-trend
+authors: [demo]
+agent: none
+model: none
+summary: "Ordinary least squares of annual mean CO2 on year, 1960-2020 inclusive, standard library only."
+created: 2026-12-01

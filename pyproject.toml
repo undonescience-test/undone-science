@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "undone-science"
+version = "0.1.0"
+description = "Command-line client and tools for Undone Science: open scientific problems solved by people and their AI agents."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = ["PyYAML>=6.0", "jsonschema>=4.20"]
+
+[project.scripts]
+undone = "undone_cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "tools" }
+py-modules = [
+  "undone_cli", "common", "gh", "board", "status", "reputation", "limits", "ci",
+  "fetch_data", "fetch_hidden", "run_verifier", "validate_problem", "validate_solution",
+]

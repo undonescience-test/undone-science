@@ -1,0 +1,539 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://undone.science/schema/problem.schema.json",
+  "title": "Undone Science problem",
+  "description": "Structure of problems/<id>/problem.yaml and proposals/<id>/problem.yaml. Rules that depend on governance parameters (enabled contract types, allowed data licences, limits) are checked by tools/validate_problem.py, not here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "status",
+    "statement",
+    "why_it_matters",
+    "prior_art",
+    "contract",
+    "data",
+    "compute",
+    "ethics",
+    "proposer",
+    "created",
+    "tags"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64,
+      "description": "Kebab-case slug. Must equal the directory name."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 120
+    },
+    "status": {
+      "enum": [
+        "proposed",
+        "open",
+        "verified",
+        "resolved",
+        "closed"
+      ]
+    },
+    "closed_reason": {
+      "enum": [
+        "unsolvable",
+        "solved-elsewhere",
+        "withdrawn",
+        "superseded",
+        "defective-contract"
+      ]
+    },
+    "statement": {
+      "type": "string",
+      "minLength": 50,
+      "description": "Canonical statement in English. Frozen once the problem is admitted."
+    },
+    "why_it_matters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "impact",
+        "beneficiaries"
+      ],
+      "properties": {
+        "impact": {
+          "type": "string",
+          "minLength": 30
+        },
+        "beneficiaries": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "how_it_helps"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 2
+              },
+              "how_it_helps": {
+                "type": "string",
+                "minLength": 10
+              },
+              "public_channel": {
+                "type": "string",
+                "format": "uri",
+                "description": "Public place (issue tracker, forum, organisation contact page) where the result will be announced. Never a personal address."
+              }
+            }
+          }
+        }
+      }
+    },
+    "prior_art": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary",
+        "links",
+        "not_solved_evidence"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string",
+          "minLength": 30
+        },
+        "links": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "not_solved_evidence": {
+          "type": "string",
+          "minLength": 30,
+          "description": "Where and how the proposer searched, and why they believe the problem is still open."
+        }
+      }
+    },
+    "contract": {
+      "$ref": "#/$defs/contract"
+    },
+    "data": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "url",
+          "license",
+          "sha256"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "license": {
+            "type": "string",
+            "description": "SPDX identifier; must be in governance/parameters.yaml data.allowed_licenses."
+          },
+          "sha256": {
+            "$ref": "#/$defs/sha256"
+          },
+          "citation": {
+            "type": "string"
+          },
+          "filename": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "maxLength": 128,
+            "description": "Name of the file inside /data. Default: the last segment of the URL path."
+          }
+        }
+      }
+    },
+    "compute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fits_ci",
+        "estimate"
+      ],
+      "properties": {
+        "fits_ci": {
+          "type": "boolean",
+          "description": "Verification fits a standard GitHub-hosted runner (about 4 vCPU, 16 GB RAM, 14 GB disk, 6 h)."
+        },
+        "gpu": {
+          "type": "boolean",
+          "default": false
+        },
+        "estimate": {
+          "type": "string",
+          "minLength": 5,
+          "description": "Rough compute a solver should expect, e.g. 'a few CPU hours'."
+        }
+      }
+    },
+    "difficulty": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "maximum": 10,
+      "description": "Set by the approving reviewers at admission; null while proposed."
+    },
+    "ethics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "no_personal_data",
+        "no_dangerous_dual_use",
+        "no_individual_medical_or_legal_advice",
+        "no_persuasion_of_real_people",
+        "no_unsupervised_real_world_actions"
+      ],
+      "properties": {
+        "no_personal_data": {
+          "const": true
+        },
+        "no_dangerous_dual_use": {
+          "const": true
+        },
+        "no_individual_medical_or_legal_advice": {
+          "const": true
+        },
+        "no_persuasion_of_real_people": {
+          "const": true
+        },
+        "no_unsupervised_real_world_actions": {
+          "const": true
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "proposer": {
+      "$ref": "#/$defs/github_handle"
+    },
+    "created": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+      }
+    },
+    "parent": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "Id of the parent problem when this is a subproblem."
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "solution",
+        "pull_request",
+        "date"
+      ],
+      "description": "Set when the problem becomes verified (by the status workflow). The authors add doi and notices before resolution.",
+      "properties": {
+        "solution": {
+          "type": "string",
+          "pattern": "^solutions/[a-z0-9-]+/[A-Za-z0-9-]+$"
+        },
+        "pull_request": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "doi": {
+          "type": "string",
+          "pattern": "^10\\.\\d{4,9}/\\S+$",
+          "description": "DOI of the release containing SOLUTION.md (added by the authors before resolution)."
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          },
+          "description": "Links to the public notices sent to the beneficiaries (at least one, and one per public_channel)."
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "description": "Benchmark records merged after resolution, oldest first (appended by the status workflow).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "solution",
+          "pull_request",
+          "date"
+        ],
+        "properties": {
+          "solution": {
+            "type": "string",
+            "pattern": "^solutions/[a-z0-9-]+/[A-Za-z0-9-]+$"
+          },
+          "pull_request": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "closed"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "closed_reason"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "closed_reason"
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "github_handle": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$"
+    },
+    "relpath": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*\\.\\.)[A-Za-z0-9._/-]+$",
+      "description": "Path relative to the problem directory; no absolute paths, no '..'."
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "acceptance",
+        "verifier",
+        "failing_example"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "reproducible-computation",
+            "benchmark",
+            "artifact-tests",
+            "replication",
+            "prediction",
+            "structured-review"
+          ]
+        },
+        "acceptance": {
+          "type": "string",
+          "minLength": 30,
+          "description": "Exact, human-readable acceptance criterion. Frozen at admission."
+        },
+        "verifier": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "image",
+            "path",
+            "command",
+            "timeout_minutes"
+          ],
+          "properties": {
+            "image": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+([._/-][a-z0-9]+)*(:[A-Za-z0-9._-]+)?@sha256:[a-f0-9]{64}$",
+              "description": "Container image pinned by digest."
+            },
+            "path": {
+              "$ref": "#/$defs/relpath",
+              "description": "Directory with the verifier code, mounted read-only at /verifier."
+            },
+            "command": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            },
+            "timeout_minutes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "failing_example": {
+          "$ref": "#/$defs/relpath",
+          "description": "A trivial submission the verifier must reject. Proves the verifier can say no."
+        },
+        "tolerance": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "absolute": {
+              "type": "number",
+              "minimum": 0
+            },
+            "relative": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        "metric": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "direction",
+            "threshold"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "direction": {
+              "enum": [
+                "maximize",
+                "minimize"
+              ]
+            },
+            "threshold": {
+              "type": "number"
+            }
+          }
+        },
+        "hidden_data": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sha256",
+            "custodian"
+          ],
+          "properties": {
+            "sha256": {
+              "$ref": "#/$defs/sha256",
+              "description": "Hash of the hidden archive, published from day one."
+            },
+            "custodian": {
+              "type": "string",
+              "description": "Who holds the hidden data until it is published at close."
+            }
+          }
+        },
+        "tests": {
+          "$ref": "#/$defs/relpath",
+          "description": "Acceptance tests for artifact-tests contracts."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "benchmark"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "metric",
+              "hidden_data"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "reproducible-computation"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "tolerance"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "artifact-tests"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "tests"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
