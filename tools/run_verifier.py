@@ -68,7 +68,8 @@ def docker_command(image: str, command: list[str], dirs: dict[str, Path | None],
         "--read-only",
         "--tmpfs", f"/tmp:rw,exec,size={limits['tmpfs_mb']}m",  # exec: compiled R/Python packages load from /tmp
         "--memory", f"{limits['memory_gb']}g",
-        "--cpus", str(limits["cpus"]),
+        # Docker refuses more CPUs than the host has (private-repo runners have 2).
+        "--cpus", str(min(limits["cpus"], os.cpu_count() or 1)),
         "--pids-limit", str(limits["pids_limit"]),
         "--cap-drop", "ALL",
         "--security-opt", "no-new-privileges",
@@ -195,7 +196,11 @@ def run(
     log = (proc.stdout + proc.stderr)[-LOG_LIMIT:]
     (out_dir / "verifier.log").write_text(log, encoding="utf-8")
     if proc.returncode != 0:
-        return Result("FAULT", f"the verifier exited with code {proc.returncode}", log=log)
+        message = f"the verifier exited with code {proc.returncode}"
+        if engine == "docker" and proc.returncode in (125, 126, 127):
+            # Docker itself failed (bad option, missing image, ...): say why.
+            message = f"the container could not start (docker exit {proc.returncode}): {proc.stderr.strip()[-400:]}"
+        return Result("FAULT", message, log=log)
     result = read_verdict(out_dir, params, hidden_given=hidden_dir is not None)
     result.log = log
     return result
