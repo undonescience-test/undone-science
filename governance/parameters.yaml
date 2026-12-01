@@ -23,9 +23,9 @@ project:
     proposer_solution: proposer-solution
 
 automation:                                   # the project's GitHub App (docs/AUTOMATION.md)
-  app_id_variable: BOT_APP_ID                 # repository variable
+  client_id_variable: BOT_CLIENT_ID           # repository variable (the App's Client ID, not secret)
   private_key_secret: BOT_PRIVATE_KEY         # repository secret
-  # Unset BOT_APP_ID to switch all automatic merging off.
+  # Unset BOT_CLIENT_ID to switch all automatic merging off.
 
 governance:
   phase: 0                              # 0 = founding maintainer, 1 = elected council, 2 = rules voted by reviewers

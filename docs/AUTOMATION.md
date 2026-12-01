@@ -44,7 +44,7 @@ else.
      not get *Workflows*, so it cannot change the workflows themselves.
    - **Where can this GitHub App be installed?** *Only on this account*.
    - Click **Create GitHub App**.
-2. **Note the App ID.** It is shown at the top of the App's page.
+2. **Note the Client ID.** It is shown under *About* on the App's page (it starts with `Iv`).
 3. **Generate a private key.** Under **Private keys**, click **Generate a
    private key**. A `.pem` file downloads.
 4. **Install the App.** On the App's page, open **Install App**, choose
@@ -52,7 +52,7 @@ else.
    `undone-science`.
 5. **Give the repository the credentials.** In
    <https://github.com/undonescience/undone-science/settings/secrets/actions>:
-   - in the **Variables** tab, create `BOT_APP_ID` with the App ID;
+   - in the **Variables** tab, create `BOT_CLIENT_ID` with the Client ID;
    - in the **Secrets** tab, create `BOT_PRIVATE_KEY` with the **entire
      contents** of the `.pem` file.
 6. **Delete the downloaded `.pem` file.** The secret is now the only copy. If
@@ -72,7 +72,7 @@ else.
 
 ## Switching it off
 
-Delete the `BOT_APP_ID` variable. The admit workflow then skips itself, and
+Delete the `BOT_CLIENT_ID` variable. The admit workflow then skips itself, and
 the status and verdict workflows fall back to manual merging. Status changes
 are announced in a `[status] pending updates` issue. To revoke access
 completely, uninstall or delete the App.
