@@ -35,8 +35,10 @@ once (sock puppets) leads to a permanent ban of all of them.
 
 ### Phase 0: founding maintainer (current)
 
-The founding maintainer runs the project, merges pull requests, and rules on
-objections and challenges. In this phase the maintainer's approval alone is
+The founding maintainer runs the project, reviews and merges changes to code
+and rules, and rules on objections and challenges. Admissions, verified
+solutions and status changes are merged by automation, under the rules
+below. In this phase the maintainer's approval alone is
 enough to admit a problem; the other admission conditions (automatic checks,
 7 days, no open objection) still apply, and the maintainer writes down the
 reason for each decision.
@@ -74,10 +76,22 @@ A proposal is a pull request that adds `proposals/<id>/` (see
 3. **At least 7 days** have passed since the pull request was opened.
 4. **No valid objection is open.**
 
-On admission, a maintainer moves the directory to `problems/<id>/`, sets
-`status: open`, and records the **difficulty** (1 to 10). The difficulty is the
-median of the values the approving reviewers suggest. From then on, the
-`statement` and the `contract` are **frozen**.
+**How to approve.** Approve with a GitHub review, or, on an admission issue,
+with a comment that starts with `APPROVE:`. Include `difficulty: N`, a number
+from 1 to 10.
+
+On admission the directory moves to `problems/<id>/` with `status: open` and a
+**difficulty**: the median of the suggestions, with halves rounded up. From
+then on, the `statement` and the `contract` are **frozen**.
+
+**Who carries out the admission.** The admit workflow does, every 6 hours,
+once the conditions above hold:
+
+- it merges the proposal pull request;
+- it opens an admission pull request that merges itself when its checks pass.
+
+People decide, through approvals, objections and rulings. The workflow only
+executes the outcome ([docs/AUTOMATION.md](docs/AUTOMATION.md)).
 
 A **subproblem** (a child problem with `parent:` set) needs only **1** approval,
 plus the same automatic checks and waiting period.
@@ -123,10 +137,16 @@ these grounds:
 | `duplicate` | Another proposal or problem already covers it |
 | `unclear` | The statement or acceptance criterion can be read more than one way |
 
-An objection that cites no ground is treated as a comment. An objection is
-closed when the objector withdraws it, or when a maintainer rules that the
-proposal has been fixed or that the objection does not apply. The maintainer
-must give a written reason.
+An objection that cites no ground is treated as a comment.
+
+An objection is closed in one of two ways:
+
+- the objector withdraws it;
+- a maintainer rules that the proposal has been fixed, or that the objection
+  does not apply. The maintainer must give a written reason.
+
+Once every objection is closed, the maintainer adds the label
+`objections-resolved`. Until then, admission is blocked.
 
 ### Ethics concerns
 
@@ -145,9 +165,12 @@ closed: unsolvable | solved-elsewhere | withdrawn | superseded | defective-contr
 ```
 
 1. **Verified.** A solution pull request passes the trusted verification
-   workflow (see [docs/CONTRACTS.md](docs/CONTRACTS.md)). The first verified
-   solution to be merged is the one that counts. Later ones are thanked and
-   closed, except for benchmark improvements (see below).
+   workflow (see [docs/CONTRACTS.md](docs/CONTRACTS.md)).
+   - It then **merges automatically** once the required checks pass. There is
+     no manual approval: the challenge window that follows is the safeguard.
+   - The first verified solution to be merged is the one that counts. Later
+     ones are thanked and closed, except for benchmark improvements (see
+     below).
 2. **Challenge window.** For **14 days** after verification, anyone may
    challenge the solution.
 3. **Resolved.** The problem is resolved when the window closes with no
@@ -158,9 +181,10 @@ closed: unsolvable | solved-elsewhere | withdrawn | superseded | defective-contr
    - a public notice to each beneficiary's `public_channel`, and at least one
      in any case (`verification.notices`).
 
-The status changes are prepared automatically by the status workflow, and a
-maintainer merges them through a pull request (it opens an issue titled
-`[status] pending updates` whenever there is something to merge):
+The status workflow prepares the status changes automatically and proposes
+them in a pull request, which merges itself once its checks pass. Without the
+project's GitHub App, it opens an issue titled `[status] pending updates` for
+a maintainer to merge instead:
 
 - **open → verified** when a pull request labelled `verified` is merged;
 - **verified → resolved** once every item above is in place.

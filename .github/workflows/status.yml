@@ -2,9 +2,11 @@
 # - when a solution labelled 'verified' is merged: open -> verified (or a new benchmark record);
 # - daily: verified -> resolved once the challenge window has closed with no
 #   open challenge and SOLUTION.md, the DOI and the notices are in place.
-# main is protected, so the changes are pushed to the 'status-updates' branch and a
-# maintainer merges them through a pull request; an issue "[status] pending updates"
-# links to it so nothing waits unnoticed.
+# main is protected, so the changes go through a pull request from the
+# 'status-updates' branch. With the project's GitHub App configured
+# (docs/AUTOMATION.md) the workflow opens that pull request itself and it merges
+# automatically once its checks pass; without it, an issue "[status] pending
+# updates" asks a maintainer to open and merge it.
 name: status
 
 on:
@@ -18,7 +20,7 @@ on:
 permissions:
   contents: write        # push to the status-updates branch only (main is protected)
   pull-requests: read
-  issues: write          # the "[status] pending updates" notice
+  issues: write          # the "[status] pending updates" notice when the App is not configured
 
 concurrency:
   group: status
@@ -29,9 +31,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Token of the project's GitHub App (if configured)
+        id: app
+        if: vars.BOT_APP_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
+          # Pushes made with the App's token trigger the checks the ruleset requires.
+          token: ${{ steps.app.outputs.token || github.token }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
@@ -51,20 +62,38 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python tools/status.py resolve-due --repo "$GITHUB_REPOSITORY"
 
-      - name: Push the changes to status-updates and notify
+      - name: Propose the changes through a pull request
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          HAS_APP: ${{ steps.app.outputs.token != '' }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
         run: |
           if git diff --quiet -- problems; then echo "Nothing to change."; exit 0; fi
           python tools/validate_problem.py
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$HAS_APP" = "true" ]; then
+            uid=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
+            git config user.name "${APP_SLUG}[bot]"
+            git config user.email "${uid}+${APP_SLUG}[bot]@users.noreply.github.com"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          fi
           git switch -c status-updates
           git add problems
           git commit -m "Update problem statuses [status workflow]"
           git push --force origin status-updates
-          compare="https://github.com/$GITHUB_REPOSITORY/compare/main...status-updates?expand=1"
           summary=$(git show --stat --format= HEAD)
+          if [ "$HAS_APP" = "true" ]; then
+            number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head status-updates --state open --json number --jq '.[0].number')
+            if [ -z "$number" ]; then
+              body=$(printf 'Problem status changes prepared by the status workflow.\n\n```\n%s\n```\n\nMerges automatically once the checks pass.\n' "$summary")
+              number=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head status-updates --title "Update problem statuses" --body "$body" | grep -o '[0-9]*$')
+            fi
+            gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --auto --merge
+            echo "Pull request #$number will merge automatically once its checks pass." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          compare="https://github.com/$GITHUB_REPOSITORY/compare/main...status-updates?expand=1"
           body=$(printf 'The status workflow has prepared problem status changes on the `status-updates` branch.\n\n**[Open the pull request](%s)**, check the changes, and merge.\n\n```\n%s\n```\n' "$compare" "$summary")
           number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search '"[status] pending updates" in:title' --json number --jq '.[0].number')
           if [ -z "$number" ]; then

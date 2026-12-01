@@ -18,6 +18,14 @@ project:
     spam: spam
     challenge_accepted: challenge-accepted
     challenge_frivolous: challenge-frivolous
+    admission: admission
+    objections_resolved: objections-resolved   # set by a maintainer after ruling on every objection
+    proposer_solution: proposer-solution
+
+automation:                                   # the project's GitHub App (docs/AUTOMATION.md)
+  app_id_variable: BOT_APP_ID                 # repository variable
+  private_key_secret: BOT_PRIVATE_KEY         # repository secret
+  # Unset BOT_APP_ID to switch all automatic merging off.
 
 governance:
   phase: 0                              # 0 = founding maintainer, 1 = elected council, 2 = rules voted by reviewers
@@ -33,6 +41,13 @@ admission:
   min_approvals: 2                      # from established reviewers other than the proposer
   min_open_days: 7
   subproblem_min_approvals: 1
+  # One-time seed exception (GOVERNANCE.md, "Seed problems"): the founding
+  # maintainer, who is also the proposer, may approve these, and only these.
+  seed_exception_ids:
+    - spain-ica-reference-implementation
+    - reproduce-mauerer-2019-party-intercepts
+    - reproduce-fatke-2019-power-law-budgets
+    - hoerzer-2014-frozen-weights
 
 reviewer:                               # "established reviewer"
   min_account_age_days: 90

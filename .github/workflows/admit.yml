@@ -1,0 +1,61 @@
+# Carries out admissions whose conditions are met (tools/admit.py,
+# GOVERNANCE.md "Admitting a problem"). People decide through approvals,
+# objections and rulings; this workflow only executes the outcome:
+# it merges the proposal pull request (if any) and opens an auto-merging pull
+# request that moves proposals/<id>/ to problems/<id>/.
+# Needs the project's GitHub App (docs/AUTOMATION.md); without it, it does nothing.
+# Runs only the default branch's code; comments and pull requests are read as text.
+name: admit
+
+on:
+  schedule:
+    - cron: "7 */6 * * *"   # every 6 hours
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only report decisions"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admit
+  cancel-in-progress: false
+
+jobs:
+  admit:
+    if: vars.BOT_APP_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Token of the project's GitHub App
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -r tools/requirements.txt
+      - name: Bot identity
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          uid=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${uid}+${APP_SLUG}[bot]@users.noreply.github.com"
+      - name: Admit
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          # shellcheck disable=SC2086
+          python tools/admit.py run --repo "$GITHUB_REPOSITORY" $DRY_RUN | tee -a "$GITHUB_STEP_SUMMARY"

@@ -17,6 +17,6 @@ undone = "undone_cli:main"
 [tool.setuptools]
 package-dir = { "" = "tools" }
 py-modules = [
-  "undone_cli", "common", "gh", "board", "status", "reputation", "limits", "ci",
+  "undone_cli", "common", "gh", "admit", "board", "status", "reputation", "limits", "ci",
   "fetch_data", "fetch_hidden", "run_verifier", "validate_problem", "validate_solution",
 ]

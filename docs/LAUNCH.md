@@ -48,15 +48,23 @@ project account.
    comment that the 7-day window opens today and closes on today + 7 days
    ([GOVERNANCE.md, "Seed problems"](../GOVERNANCE.md#seed-problems-a-one-time-exception)).
 
+## Automation
+
+7a. **Set up the project's GitHub App**, so that admissions, verified
+    solutions and status changes merge without manual clicks. The steps are
+    in [AUTOMATION.md](AUTOMATION.md).
+
 ## After the window
 
-8. **Admit the seeds.** For each seed with no open objection:
-   - move `proposals/<id>/` to `problems/<id>/`;
-   - set `status: open` and its `difficulty`;
-   - write the reason for admission in its issue;
-   - merge through a pull request.
+8. **Admit the seeds.** The founding maintainer comments
+   `APPROVE: … difficulty: N` on each seed's admission issue. Once the window
+   has closed and no objection is open, the admit workflow:
+   - opens the admission pull request;
+   - merges it;
+   - closes the issue.
 
-   The board workflow then creates its `[board]` issue.
+   The board workflow then creates the `[board]` issue. Without the App, do
+   these steps by hand through a pull request.
 9. **Submit the seed solutions.** From the `seed-solutions` branch, submit
    each one as its own solution pull request. They go through the trusted
    verdict and the 14-day challenge window like any other, labelled

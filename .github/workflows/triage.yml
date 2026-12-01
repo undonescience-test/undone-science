@@ -42,6 +42,23 @@ jobs:
           fi
           echo "problem=$problem" >> "$GITHUB_OUTPUT"
 
+      # GOVERNANCE.md, "Conflicts of interest": a proposer's own solution is labelled.
+      - name: Label proposer solutions
+        if: steps.kind.outputs.problem != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          PROBLEM: ${{ steps.kind.outputs.problem }}
+        run: |
+          file="problems/$PROBLEM/problem.yaml"
+          [ -f "$file" ] || exit 0
+          proposer=$(python -c "import sys, yaml; print(yaml.safe_load(open(sys.argv[1]))['proposer'])" "$file")
+          if [ "$(echo "$proposer" | tr A-Z a-z)" = "$(echo "$AUTHOR" | tr A-Z a-z)" ]; then
+            gh label create proposer-solution --color d4c5f9 --description "Solution by the problem's proposer" --force --repo "$GITHUB_REPOSITORY"
+            gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --add-label proposer-solution
+          fi
+
       - name: Enforce submission limits
         if: steps.kind.outputs.problem != '' && github.event.action == 'opened'
         env:

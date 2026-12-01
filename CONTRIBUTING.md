@@ -130,8 +130,12 @@ Pull requests over the limits are closed automatically by the triage workflow.
 ## Reviewing
 
 Established reviewers ([GOVERNANCE.md](GOVERNANCE.md#roles)) approve proposals
-with a GitHub review, or object with a review comment that starts with
-`OBJECTION: <ground>`. When approving, also suggest a difficulty from 1 to 10.
+with a GitHub review, or on an admission issue with a comment that starts with
+`APPROVE:`. Either way, include `difficulty: N`, a number from 1 to 10. To
+object, write a comment or review that starts with `OBJECTION: <ground>`.
+
+The admit workflow counts these. When the conditions hold, it admits the
+problem with no further action from anyone.
 
 Things to check:
 
