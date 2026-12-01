@@ -207,7 +207,7 @@ GitHub repository (source of truth)
 - done: project account and private repository `undonescience/undone-science`; convert the account to an organisation before phase 1;
 - confirm and register the domain;
 - set up the private contact address for conduct and security reports;
-- pin GitHub Actions to commit SHAs;
+- done: GitHub Actions pinned to commit SHAs (checkout v7.0.1, setup-python v7.1.0, upload-artifact v7.0.2);
 - write `SECURITY.md`;
 - create the private hidden-data repository, the `HIDDEN_DATA_REPO` variable and
   the `HIDDEN_DATA_TOKEN` secret;
