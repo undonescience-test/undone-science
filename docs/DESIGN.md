@@ -204,14 +204,23 @@ GitHub repository (source of truth)
 
 **Before the public launch:**
 
-- done: project account and private repository `undonescience/undone-science`; convert the account to an organisation before phase 1;
-- confirm and register the domain;
-- set up the private contact address for conduct and security reports;
-- done: GitHub Actions pinned to commit SHAs (checkout v7.0.1, setup-python v7.1.0, upload-artifact v7.0.2);
-- write `SECURITY.md`;
-- create the private hidden-data repository, the `HIDDEN_DATA_REPO` variable and
-  the `HIDDEN_DATA_TOKEN` secret;
-- protect `main`: require the `validate` checks and a maintainer review.
+The step-by-step procedure is in [LAUNCH.md](LAUNCH.md).
+
+Done:
+
+- project account and private repository `undonescience/undone-science`
+  (convert the account to an organisation before phase 1);
+- GitHub Actions pinned to commit SHAs;
+- `SECURITY.md`, with reports through GitHub private vulnerability reporting;
+- the `main` ruleset, written in `governance/main-ruleset.json`.
+
+Still open:
+
+- the code of conduct contact address (maintainer);
+- the domain;
+- making the repository public, which also activates the ruleset and
+  vulnerability reporting (they need a public repository on a free account);
+- a hidden-data repository, only when the first benchmark problem is admitted.
 
 ## 6. Success criteria
 

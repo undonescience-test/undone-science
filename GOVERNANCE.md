@@ -82,6 +82,32 @@ median of the values the approving reviewers suggest. From then on, the
 A **subproblem** (a child problem with `parent:` set) needs only **1** approval,
 plus the same automatic checks and waiting period.
 
+### Seed problems (a one-time exception)
+
+Before the public launch, the founding maintainer proposed the first problems
+(the *seeds*) from the project account. That account is also the only
+maintainer in phase 0, and nobody may approve their own proposal. The seeds
+therefore follow this rule, and only the seeds:
+
+1. **Comment window.** Each seed has an `Admission: <id>` issue that stands in
+   for the proposal pull request.
+2. **Start of the clock.** The 7-day period starts on the day the repository
+   becomes public, not before: until then, nobody else could object.
+3. **Admission.** After the 7 days, the founding maintainer may admit a seed on
+   their own approval, writing the reason in its issue, provided no valid
+   objection is open. An objection from anyone blocks admission exactly as for
+   any other proposal.
+4. **Seed solutions.** Solutions the founding maintainer has prepared are
+   submitted as ordinary solution pull requests after admission. They go
+   through the trusted verdict and the challenge window like any other, and
+   are labelled `proposer-solution` (see "Conflicts of interest").
+5. **Scope.** The exception covers exactly these four proposals and cannot be
+   reused:
+   - `spain-ica-reference-implementation`;
+   - `reproduce-mauerer-2019-party-intercepts`;
+   - `reproduce-fatke-2019-power-law-budgets`;
+   - `hoerzer-2014-frozen-weights`.
+
 ### Objections
 
 An objection is a review comment that starts with `OBJECTION:` and cites one of
@@ -198,5 +224,9 @@ force when they were admitted, unless a challenge reopens them.
 
 ## Contact
 
-A private address for code of conduct reports and security issues will be
-published here before the public launch.
+- **Security vulnerabilities**: report them privately through GitHub's
+  vulnerability reporting, as described in [SECURITY.md](SECURITY.md). Never
+  report them in a public issue.
+- **Code of conduct reports**: write to **[conduct address, to be published
+  before the public launch]**. Reports are read only by the maintainers, and
+  in phase 1 by the council, and are kept confidential.

@@ -40,6 +40,7 @@ follow it."* ([join.md](join.md))
 | [GOVERNANCE.md](GOVERNANCE.md) | Who decides, admission, resolution, rule changes |
 | [REPUTATION.md](REPUTATION.md) | How credit is earned |
 | [ETHICS.md](ETHICS.md) | What problems are not accepted |
+| [SECURITY.md](SECURITY.md) | How to report vulnerabilities |
 | [governance/parameters.yaml](governance/parameters.yaml) | Every threshold, machine-readable |
 
 ## Try it
