@@ -88,6 +88,30 @@ jobs:
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report/report.md
           test "$CODE" = 0
 
+      # GOVERNANCE.md: a verified solution merges automatically; the 14-day
+      # challenge window is the safeguard. Auto-merge still waits for the checks
+      # the ruleset requires, and GitHub cancels it if someone without write
+      # access pushes new commits (the verdict then runs again).
+      - name: Token of the project's GitHub App (if configured)
+        id: app
+        if: always() && vars.BOT_APP_ID != '' && steps.verdict.outcome == 'success'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_PRIVATE_KEY }}
+      - name: Merge automatically if verified
+        if: always() && steps.app.outputs.token != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ github.event.pull_request.number }}
+          CODE: ${{ steps.verdict.outputs.code }}
+        run: |
+          if [ "$CODE" = 0 ]; then
+            gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --auto --merge
+          else
+            gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --disable-auto || true
+          fi
+
       - name: Explain a malformed pull request
         if: failure() && steps.sub.outcome == 'failure'
         env:

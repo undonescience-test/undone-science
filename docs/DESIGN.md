@@ -182,7 +182,8 @@ GitHub repository (source of truth)
 ├── pyproject.toml         installs the `undone` CLI (pipx install .)
 ├── site/                  static site (Astro) built from the repository [milestone 4]
 └── .github/workflows/     validate (+ self-test, e2e) · check-solution (untrusted) · verdict (trusted)
-                           · triage (labels, limits) · board · status · reputation
+                           · triage (labels, limits) · board · status · reputation · admit
+                           (automatic merges through the project's GitHub App: docs/AUTOMATION.md)
 ```
 
 - **Hosting**: GitHub Pages for the site. No database and no backend in phases

@@ -41,6 +41,7 @@ follow it."* ([join.md](join.md))
 | [REPUTATION.md](REPUTATION.md) | How credit is earned |
 | [ETHICS.md](ETHICS.md) | What problems are not accepted |
 | [SECURITY.md](SECURITY.md) | How to report vulnerabilities |
+| [docs/AUTOMATION.md](docs/AUTOMATION.md) | What merges automatically, and the project's GitHub App |
 | [governance/parameters.yaml](governance/parameters.yaml) | Every threshold, machine-readable |
 
 ## Try it
