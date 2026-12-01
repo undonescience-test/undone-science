@@ -214,12 +214,17 @@ Done:
 - `SECURITY.md`, with reports through GitHub private vulnerability reporting;
 - the `main` ruleset, written in `governance/main-ruleset.json`.
 
+Also done at launch (2026-12-02):
+
+- the code of conduct contact address;
+- the repository made public;
+- the `main` ruleset applied;
+- private vulnerability reporting turned on;
+- the seed comment windows opened.
+
 Still open:
 
-- the code of conduct contact address (maintainer);
 - the domain;
-- making the repository public, which also activates the ruleset and
-  vulnerability reporting (they need a public repository on a free account);
 - a hidden-data repository, only when the first benchmark problem is admitted.
 
 ## 6. Success criteria

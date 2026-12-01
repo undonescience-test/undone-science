@@ -2,8 +2,9 @@
 # - when a solution labelled 'verified' is merged: open -> verified (or a new benchmark record);
 # - daily: verified -> resolved once the challenge window has closed with no
 #   open challenge and SOLUTION.md, the DOI and the notices are in place.
-# Commits the changed problem.yaml files to main as github-actions[bot].
-# Branch protection must let this workflow push (or a maintainer applies the change by hand).
+# main is protected, so the changes are pushed to the 'status-updates' branch and a
+# maintainer merges them through a pull request; an issue "[status] pending updates"
+# links to it so nothing waits unnoticed.
 name: status
 
 on:
@@ -15,9 +16,9 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: write        # push to the status-updates branch only (main is protected)
   pull-requests: read
-  issues: read
+  issues: write          # the "[status] pending updates" notice
 
 concurrency:
   group: status
@@ -50,12 +51,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python tools/status.py resolve-due --repo "$GITHUB_REPOSITORY"
 
-      - name: Validate and commit
+      - name: Push the changes to status-updates and notify
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if git diff --quiet -- problems; then echo "Nothing to change."; exit 0; fi
           python tools/validate_problem.py
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c status-updates
           git add problems
           git commit -m "Update problem statuses [status workflow]"
-          git push
+          git push --force origin status-updates
+          compare="https://github.com/$GITHUB_REPOSITORY/compare/main...status-updates?expand=1"
+          summary=$(git show --stat --format= HEAD)
+          body=$(printf 'The status workflow has prepared problem status changes on the `status-updates` branch.\n\n**[Open the pull request](%s)**, check the changes, and merge.\n\n```\n%s\n```\n' "$compare" "$summary")
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search '"[status] pending updates" in:title' --json number --jq '.[0].number')
+          if [ -z "$number" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "[status] pending updates" --body "$body"
+          else
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+          fi
+          echo "$body" >> "$GITHUB_STEP_SUMMARY"
