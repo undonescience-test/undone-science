@@ -94,10 +94,10 @@ jobs:
       # access pushes new commits (the verdict then runs again).
       - name: Token of the project's GitHub App (if configured)
         id: app
-        if: always() && vars.BOT_APP_ID != '' && steps.verdict.outcome == 'success'
+        if: always() && vars.BOT_CLIENT_ID != '' && steps.verdict.outcome == 'success'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
         with:
-          app-id: ${{ vars.BOT_APP_ID }}
+          client-id: ${{ vars.BOT_CLIENT_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
       - name: Merge automatically if verified
         if: always() && steps.app.outputs.token != ''
