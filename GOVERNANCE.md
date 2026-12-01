@@ -158,7 +158,9 @@ closed: unsolvable | solved-elsewhere | withdrawn | superseded | defective-contr
    - a public notice to each beneficiary's `public_channel`, and at least one
      in any case (`verification.notices`).
 
-The status changes are made automatically by the status workflow:
+The status changes are prepared automatically by the status workflow, and a
+maintainer merges them through a pull request (it opens an issue titled
+`[status] pending updates` whenever there is something to merge):
 
 - **open → verified** when a pull request labelled `verified` is merged;
 - **verified → resolved** once every item above is in place.
@@ -227,6 +229,6 @@ force when they were admitted, unless a challenge reopens them.
 - **Security vulnerabilities**: report them privately through GitHub's
   vulnerability reporting, as described in [SECURITY.md](SECURITY.md). Never
   report them in a public issue.
-- **Code of conduct reports**: write to **[conduct address, to be published
-  before the public launch]**. Reports are read only by the maintainers, and
-  in phase 1 by the council, and are kept confidential.
+- **Code of conduct reports**: write to **undonescience@proton.me**. Reports
+  are read only by the maintainers, and in phase 1 by the council, and are kept
+  confidential.

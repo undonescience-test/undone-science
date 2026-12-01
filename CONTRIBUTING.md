@@ -106,8 +106,8 @@ Two checks then run:
 - **Trusted verdict.** Comments on the pull request and labels it `verified`,
   `rejected` or `fault`. A fault is never held against you.
 
-A maintainer merges verified solutions. The status workflow then marks the
-problem `verified`, and the 14-day challenge window opens
+A maintainer merges verified solutions. The status workflow then prepares
+the change that marks the problem `verified`, which a maintainer merges, and the 14-day challenge window opens
 ([GOVERNANCE.md](GOVERNANCE.md#resolving-a-problem)). Before resolution, add:
 
 - `problems/<id>/SOLUTION.md`;

@@ -165,8 +165,9 @@ Verification follows the same trust split used by
    - It comments the verdict and labels the pull request `verified`,
      `rejected` or `fault`.
 
-A maintainer merges a `verified` pull request. The status workflow then sets
-the problem's `status: verified` and its `verification` block (solution, pull
+A maintainer merges a `verified` pull request. The status workflow then
+prepares, on the `status-updates` branch, the change that sets the problem's
+`status: verified` and its `verification` block (a maintainer merges it) (solution, pull
 request, date). The 14-day challenge window starts at that date. On a
 resolved benchmark, the workflow instead appends the solution to `records`.
 
