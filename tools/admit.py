@@ -159,9 +159,15 @@ def issue_candidates(repo: str, root: Path, params: dict) -> list[Candidate]:
     for issue in gh.run_json(["issue", "list", "--repo", repo, "--label", label, "--state", "open", "--limit", "200",
                               "--json", "number,title,createdAt,labels"]) or []:
         m = re.match(r"^Admission:\s*(\S+)", issue["title"])
-        if not m or not (root / "proposals" / m.group(1) / "problem.yaml").is_file():
+        if not m:
             continue
-        doc = load_yaml(root / "proposals" / m.group(1) / "problem.yaml")
+        # After admission the proposal has moved to problems/; the issue is still
+        # a candidate so that run() can close it.
+        path = next((p for p in (root / "proposals" / m.group(1) / "problem.yaml",
+                                 root / "problems" / m.group(1) / "problem.yaml") if p.is_file()), None)
+        if path is None:
+            continue
+        doc = load_yaml(path)
         data = gh.run_json(["issue", "view", str(issue["number"]), "--repo", repo, "--json", "comments"]) or {}
         out.append(Candidate(
             "issue", issue["number"], m.group(1), doc["proposer"], _time(issue["createdAt"]),
