@@ -105,7 +105,9 @@ def test_admitted_problem_yaml_is_valid(tmp_path):
     for sub in ("governance", "schema"):
         shutil.copytree(REPO / sub, tmp_path / sub)
     (tmp_path / "proposals").mkdir()
-    shutil.copytree(REPO / "proposals" / SEED, tmp_path / "problems" / SEED)
+    # The seed moves from proposals/ to problems/ when it is admitted.
+    src = next(d for d in (REPO / "proposals" / SEED, REPO / "problems" / SEED) if d.is_dir())
+    shutil.copytree(src, tmp_path / "problems" / SEED)
     path = tmp_path / "problems" / SEED / "problem.yaml"
     path.write_text(admit.admitted_text(path.read_text(encoding="utf-8"), 2), encoding="utf-8")
     doc = yaml.safe_load(path.read_text(encoding="utf-8"))
