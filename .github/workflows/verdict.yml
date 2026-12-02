@@ -53,6 +53,13 @@ jobs:
             exit 1
           fi
           dir=$(python tools/ci.py submission --base "$BASE_SHA" --head "$HEAD_SHA")
+          # Reject symlinks from the tree itself, before anything is written to
+          # disk: a link could point outside the submission directory.
+          links=$(git ls-tree -r "$HEAD_SHA" -- "$dir" | awk -F'\t' '$1 ~ /^120000 /{print $2}')
+          if [ -n "$links" ]; then
+            echo "::error::symbolic links are not allowed: $links"
+            exit 1
+          fi
           git checkout "$HEAD_SHA" -- "$dir"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
 
