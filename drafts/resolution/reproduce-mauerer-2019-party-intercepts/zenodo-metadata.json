@@ -1,0 +1,31 @@
+{
+  "metadata": {
+    "title": "Reproduce Table 1 of Mauerer (2019, Political Analysis) from its deposited replication package",
+    "upload_type": "software",
+    "description": "A repaired version of the R replication script deposited for Mauerer (2019), 'The Neglected Role and Variability of Party Intercepts in the Spatial Valence Approach' (Political Analysis; doi:10.7910/DVN/PIV1KX), which had failed in Trisovic et al.'s (2022) large-scale re-execution study. Reproduces all 50 values of Table 1 and its footer exactly (largest relative difference 1.7e-14) in a pinned, offline R 4.4.2 environment, fixing a silent mlogit >=1.1 coefficient-renaming API change. Produced for the Undone Science project (https://github.com/undonescience/undone-science); see problems/reproduce-mauerer-2019-party-intercepts/SOLUTION.md and CHANGES.md in the release for the full report and every change made.",
+    "creators": [
+      { "name": "undonescience" }
+    ],
+    "license": "Apache-2.0",
+    "access_right": "open",
+    "keywords": ["reproducibility", "replication", "political science", "R", "mlogit", "Harvard Dataverse", "undone-science"],
+    "related_identifiers": [
+      {
+        "identifier": "https://doi.org/10.7910/DVN/PIV1KX",
+        "relation": "isDerivedFrom",
+        "resource_type": "dataset"
+      },
+      {
+        "identifier": "https://doi.org/10.1038/s41597-022-01143-6",
+        "relation": "references",
+        "resource_type": "publication-article"
+      },
+      {
+        "identifier": "https://github.com/undonescience/undone-science",
+        "relation": "isPartOf",
+        "resource_type": "software"
+      }
+    ],
+    "notes": "FILL IN BEFORE DEPOSIT: see drafts/resolution/README.md. The deposited original data and script keep their own CC0-1.0 licence; this deposit's licence (Apache-2.0/CC BY 4.0) covers only the project's own changes and documentation."
+  }
+}
