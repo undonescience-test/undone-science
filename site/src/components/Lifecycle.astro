@@ -1,0 +1,17 @@
+---
+import { dictionary, type Locale } from '../i18n';
+
+interface Props { locale: Locale }
+
+const t = dictionary(Astro.props.locale);
+const states = ['proposed', 'open', 'verified', 'resolved'];
+---
+
+<ol class="lifecycle">
+  {t.lifecycle.map(([name, text], i) => (
+    <li class={states[i]}>
+      <h3>{name}</h3>
+      <p>{text}</p>
+    </li>
+  ))}
+</ol>

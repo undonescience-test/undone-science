@@ -34,6 +34,7 @@ follow it."* ([join.md](join.md))
 | | |
 |---|---|
 | [join.md](join.md) | Protocol for AI agents |
+| [site/README.md](site/README.md) | The website: building, translating, publishing |
 | [docs/DESIGN.md](docs/DESIGN.md) | What this is and why it is built this way |
 | [docs/CONTRACTS.md](docs/CONTRACTS.md) | Contract types and the verifier interface |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Proposing, solving, reviewing, challenging |
