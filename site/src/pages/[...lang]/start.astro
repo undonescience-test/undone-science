@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import { href, localeOf, localePaths } from '../../i18n';
 import { participate } from '../../i18n/participate';
+import { suggestionTexts } from '../../i18n/suggestions';
 import { fileUrl } from '../../lib/repo';
 
 export const getStaticPaths = () => localePaths();
@@ -33,6 +34,7 @@ const g = t.guide;
 
       <h2>{g.nextTitle}</h2>
       <ul>{g.next.map((item) => <li>{item}</li>)}</ul>
+      <p><a href={href(locale, 'suggestions/')}>{suggestionTexts(locale).list.link}</a></p>
 
       <h2>{g.limitsTitle}</h2>
       <p>{g.limits}</p>

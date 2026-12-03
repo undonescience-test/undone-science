@@ -27,6 +27,15 @@ shown. To see it locally, write the file by hand, for example
 GitHub turns off scheduled workflows in a public repository after 60 days with
 no activity.
 
+## Suggestions
+
+`/suggestions/` lists suggested problems from `suggestions.json`, which the
+`site` workflow writes with `tools/suggestions.py`. Only suggestions that a
+maintainer has labelled are listed (CONTRIBUTING.md, "Suggestions"). Without the
+file, as in a local build, the page links to GitHub. To see it locally, write
+the file by hand, for example
+`{"listed": [{"number": 1, "title": "Example", "state": "ready"}], "waiting": 2}`.
+
 ## Where the text lives
 
 - Interface and page text: `src/i18n/en.ts` and `src/i18n/es.ts`. The type

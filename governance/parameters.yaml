@@ -104,6 +104,12 @@ reputation:
   penalty_spam_pr: 2
   penalty_frivolous_challenge: 5
 
+suggestions:                            # problems suggested in plain words (CONTRIBUTING.md)
+  label: suggestion                     # set by the issue forms
+  ready_label: needs-proposal           # a maintainer read it: anyone may write the proposal
+  proposed_label: turned-into-proposal
+  declined_label: not-taken             # the maintainer says why in a comment
+
 data:
   # SPDX identifiers of licences accepted for input data. Share-alike data
   # (CC-BY-SA-4.0, ODbL-1.0, CDLA-Sharing-1.0) is allowed, but outputs derived
