@@ -55,7 +55,9 @@ def test_phase0_one_maintainer_approval_suffices():
 
 
 def test_waits_for_the_window():
-    d = admit.decide(cand(days=6, entries=[approve("mia", 4)]), PARAMS, NOW, {"mia"}, nobody)
+    p = copy.deepcopy(PARAMS)
+    p["admission"]["min_open_days"] = 7  # independent of the configured value
+    d = admit.decide(cand(days=6, entries=[approve("mia", 4)]), p, NOW, {"mia"}, nobody)
     assert not d.admit and any("open 6 of 7 days" in r for r in d.reasons)
 
 
