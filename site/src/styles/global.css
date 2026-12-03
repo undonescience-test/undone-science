@@ -270,6 +270,34 @@ nav a.lang { color: var(--accent); font-weight: 600; }
 .ways h2 { font-size: 1.35rem; }
 .ways .card p:last-child { margin-top: auto; }
 
+/* Forms for suggesting and reviewing */
+.start-here { margin-block: 2rem; }
+.summary-panel { max-width: 44rem; margin-block: 1.5rem 2rem; }
+.answers, .result { max-width: 44rem; }
+.answers { display: flex; flex-direction: column; margin-block: 1.5rem; }
+.answers label, .answers legend { font-weight: 600; margin-top: 1.1rem; }
+.answers .help { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.optional { font-weight: 400; color: var(--muted); }
+.answers input:not([type='radio'], [type='checkbox']), .answers textarea {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0.35rem;
+  padding: 0.5rem 0.75rem;
+  font: 400 1rem/1.5 var(--sans);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--muted);
+  border-radius: var(--radius);
+}
+.answers textarea { resize: vertical; }
+.answers div { display: flex; flex-direction: column; }
+.answers fieldset { border: 0; margin: 1.25rem 0 0; padding: 0; min-width: 0; }
+.answers legend { font-size: 1.15rem; padding: 0; }
+.answers label.check { display: flex; gap: 0.75rem; align-items: flex-start; min-height: 44px; margin-top: 0.75rem; font-weight: 400; cursor: pointer; }
+.check input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0.25rem 0 0; accent-color: var(--accent); }
+.answers button { align-self: flex-start; margin: 1.25rem 0 0.75rem; font: 600 1rem var(--sans); cursor: pointer; }
+.result li { margin-bottom: 0.35rem; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }

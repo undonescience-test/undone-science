@@ -1,6 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { dictionary, href, langParam, LOCALES, localeOf, localised } from '../../../i18n';
+import { participate } from '../../../i18n/participate';
 import { allProblems, discussionUrl, REPO_URL, safeUrl, treeUrl, type Problem } from '../../../lib/repo';
 
 export function getStaticPaths() {
@@ -79,7 +80,10 @@ const v = problem.verification;
       <aside class="panel facts" aria-labelledby="facts-title">
         <h2 id="facts-title">{t.problem.facts}</h2>
         <p class="actions">
-          <a class="button primary" href={discussionUrl(problem)}>
+          {problem.status === 'proposed' && (
+            <a class="button primary" href={href(locale, `problems/${problem.id}/review/`)}>{participate(locale).review.button}</a>
+          )}
+          <a class:list={['button', { primary: problem.status !== 'proposed' }]} href={discussionUrl(problem)}>
             {problem.status === 'proposed' ? t.problem.discussProposed : t.problem.discussBoard}
           </a>
           <a class="button" href={treeUrl(problem.dir)}>{t.problem.files}</a>

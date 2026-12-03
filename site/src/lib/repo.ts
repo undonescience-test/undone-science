@@ -82,12 +82,21 @@ export function allProblems(): Problem[] {
   );
 }
 
+/** The "Admission: <id>" issues of the seed problems, a closed set (GOVERNANCE.md). */
+const SEED_ISSUES: Record<string, number> = {
+  'spain-ica-reference-implementation': 1,
+  'reproduce-mauerer-2019-party-intercepts': 2,
+  'reproduce-fatke-2019-power-law-budgets': 3,
+  'hoerzer-2014-frozen-weights': 4,
+};
+
+export const isSeed = (p: Problem) => params.admission.seed_exception_ids.includes(p.id);
+
 /** Where people act on a problem: its board once admitted, else its admission discussion. */
 export function discussionUrl(p: Problem): string {
   if (p.status !== 'proposed') return issuesUrl(`is:issue "[board] ${p.id}" in:title`);
-  return params.admission.seed_exception_ids.includes(p.id)
-    ? issuesUrl(`is:issue "Admission: ${p.id}" in:title`)
-    : `${REPO_URL}/pulls?q=${encodeURIComponent(`is:pr label:proposal ${p.id}`)}`;
+  if (!isSeed(p)) return `${REPO_URL}/pulls?q=${encodeURIComponent(`is:pr label:proposal ${p.id}`)}`;
+  return SEED_ISSUES[p.id] ? `${REPO_URL}/issues/${SEED_ISSUES[p.id]}` : issuesUrl(`is:issue "Admission: ${p.id}" in:title`);
 }
 
 /**

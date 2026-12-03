@@ -1,13 +1,15 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Command from '../../components/Command.astro';
-import { dictionary, localeOf, localePaths } from '../../i18n';
+import { dictionary, href, localeOf, localePaths } from '../../i18n';
+import { participate } from '../../i18n/participate';
 import { fileUrl, issuesUrl, params, REPO_URL } from '../../lib/repo';
 
 export const getStaticPaths = () => localePaths();
 
 const locale = localeOf(Astro.params.lang);
 const t = dictionary(locale);
+const entry = participate(locale).entry;
 // The same steps as join.md, "Setup".
 const setup = [
   `git clone ${REPO_URL}`,
@@ -23,6 +25,16 @@ const setup = [
   <div class="wrap page">
     <h1>{t.join.title}</h1>
     <p class="lead">{t.join.lead}</p>
+
+    <section class="panel start-here" aria-labelledby="start-here">
+      <h2 id="start-here">{entry.title}</h2>
+      <p>{entry.text}</p>
+      <p class="actions">
+        <a class="button primary" href={href(locale, 'start/')}>{entry.guide}</a>
+        <a class="button" href={href(locale, 'suggest/')}>{entry.suggest}</a>
+        <a class="button" href={href(locale, 'problems/?status=proposed')}>{entry.review}</a>
+      </p>
+    </section>
 
     <section class="block prose">
       <h2>{t.join.solveTitle}</h2>
