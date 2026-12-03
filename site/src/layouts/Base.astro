@@ -43,6 +43,7 @@ const nav = [
     <meta property="og:type" content="website" />
     <link rel="icon" href={asset('favicon.png')} type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href={asset('apple-touch-icon.png')} />
+    {!alternates && <meta name="robots" content="noindex" />}
     {alternates && (
       <>
         <link rel="canonical" href={abs(locale)} />

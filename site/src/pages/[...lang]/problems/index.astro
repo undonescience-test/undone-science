@@ -1,6 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import ProblemCard from '../../../components/ProblemCard.astro';
+import ProblemList from '../../../components/ProblemList.astro';
 import { dictionary, localeOf, localePaths } from '../../../i18n';
 import { allProblems, fileUrl } from '../../../lib/repo';
 
@@ -29,9 +29,7 @@ const statuses = [...new Set(problems.map((p) => p.status))];
     {problems.length === 0 ? (
       <p>{t.problems.empty}</p>
     ) : (
-      <div class="cards">
-        {problems.map((p) => <ProblemCard problem={p} locale={locale} />)}
-      </div>
+      <ProblemList problems={problems} locale={locale} />
     )}
     <p class="after"><a href={fileUrl('CONTRIBUTING.md#proposing-a-problem')}>{t.problems.propose}</a></p>
   </div>

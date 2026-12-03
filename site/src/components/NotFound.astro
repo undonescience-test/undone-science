@@ -1,0 +1,27 @@
+---
+// GitHub Pages serves a single 404.html for the whole site (the English one).
+// For addresses under /es/ it sends the reader on to the Spanish page.
+import Base from '../layouts/Base.astro';
+import { dictionary, href, type Locale } from '../i18n';
+
+interface Props { locale: Locale }
+
+const { locale } = Astro.props;
+const t = dictionary(locale).notFound;
+---
+
+<Base locale={locale} path="" title={t.title} alternates={false}>
+  <div class="wrap page" data-spanish={locale === 'en' ? href('es', 'not-found/') : undefined}>
+    <h1>{t.title}</h1>
+    <p>{t.text}</p>
+    <p><a href={href(locale)}>{t.home}</a></p>
+  </div>
+</Base>
+
+<script>
+  const target = document.querySelector<HTMLElement>('[data-spanish]')?.dataset.spanish;
+  // target is "<base>es/not-found/"; anything else under "<base>es/" was not found.
+  if (target && location.pathname.startsWith(target.replace(/not-found\/$/, ''))) {
+    location.replace(target);
+  }
+</script>
