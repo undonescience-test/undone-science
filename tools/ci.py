@@ -5,6 +5,12 @@ Subcommands:
     submission --base REF [--head REF]
         Print the single submission directory a pull request adds. Fails if the
         pull request touches anything else, or more than one submission.
+    find-pr --repo R --sha SHA
+        The one open pull request whose head is SHA (the commit a workflow_run was triggered
+        by), as key=value lines for $GITHUB_OUTPUT: number, base_sha, head_sha, author, labels.
+        Prints nothing and fails if there is no such pull request, or more than one.
+    touches-solutions --base REF [--head REF]
+        Print "true" if the pull request changes anything under solutions/, else "false".
     changed-problems --base REF [--head REF]
         Print the problem directories (proposals/<id>, problems/<id>) a pull request touches.
     self-test PROBLEM_DIR [--engine E] [--mirror DIR] [--hidden-archive FILE]
@@ -22,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -68,6 +75,23 @@ def find_problems(paths: list[str]) -> list[str]:
         if len(parts) >= 3 and parts[0] in ("proposals", "problems") and not parts[1].startswith((".", "_")):
             found.add("/".join(parts[:2]))
     return sorted(found)
+
+
+def find_pr(repo: str, sha: str) -> dict:
+    """The open pull request whose head commit is sha. The number comes from the API, never
+    from the event payload, which a pull request from a fork cannot fill in."""
+    import gh
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise ValueError("not a commit SHA")
+    found = []
+    for page in gh.run_json(["api", "--paginate", "--slurp", f"repos/{repo}/pulls?state=open&per_page=100"]) or []:
+        found += [pr for pr in page if pr["head"]["sha"] == sha and pr["base"]["repo"]["full_name"].lower() == repo.lower()]
+    if len(found) != 1:
+        raise ValueError(f"{len(found)} open pull requests have head {sha}; expected exactly one")
+    pr = found[0]
+    clean = lambda text: re.sub(r"[^\w.,:/ -]", "", str(text))  # noqa: E731 - single-line output values
+    return {"number": int(pr["number"]), "base_sha": pr["base"]["sha"], "head_sha": sha,
+            "author": clean(pr["user"]["login"]), "labels": ",".join(clean(lab["name"]) for lab in pr["labels"])}
 
 
 # ---------------------------------------------------------------- circuit steps
@@ -207,6 +231,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--base", required=True)
     p.add_argument("--head", default="HEAD")
 
+    p = sub.add_parser("find-pr")
+    p.add_argument("--repo", required=True)
+    p.add_argument("--sha", required=True)
+
+    p = sub.add_parser("touches-solutions")
+    p.add_argument("--base", required=True)
+    p.add_argument("--head", default="HEAD")
+
     p = sub.add_parser("changed-problems")
     p.add_argument("--base", required=True)
     p.add_argument("--head", default="HEAD")
@@ -241,6 +273,21 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as exc:
             print(f"ERROR {exc}", file=sys.stderr)
             return 1
+        return 0
+
+    if args.cmd == "find-pr":
+        try:
+            info = find_pr(args.repo, args.sha)
+        except (ValueError, KeyError) as exc:
+            print(f"ERROR {exc}", file=sys.stderr)
+            return 1
+        for key, value in info.items():
+            print(f"{key}={value}")
+        return 0
+
+    if args.cmd == "touches-solutions":
+        paths = changed_paths(args.base, args.head)
+        print("true" if any(PurePosixPath(p).parts[:1] == ("solutions",) for p in paths) else "false")
         return 0
 
     if args.cmd == "changed-problems":

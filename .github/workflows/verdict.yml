@@ -1,9 +1,11 @@
 # Trusted verdict on a solution pull request.
 #
 # Security model (see docs/CONTRACTS.md, "Two workflows" and "Stages"):
-# - Runs on pull_request_target, so the workflow, the tools and the problem's
-#   verifier all come from the BASE branch. Code from the pull request is never
-#   executed on the runner.
+# - Starts on `workflow_run` when pr-announce completes (GitHub blocks
+#   `pull_request_target` by default in public repositories), so the workflow,
+#   the tools and the problem's verifier all come from the DEFAULT branch. Code
+#   from the pull request is never executed on the runner. The pull request is
+#   found through the API from the commit SHA, not from the event payload.
 # - Two jobs, so that the job that runs submitted code never holds anything worth
 #   stealing: `verify` has a read-only token and no App key, and hands over only
 #   an exit code and a Markdown report; `publish` holds the write token and the
@@ -19,19 +21,66 @@
 name: verdict
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
-    paths: ["solutions/**"]
+  workflow_run:
+    workflows: ["pr-announce"]
+    types: [completed]
 
 permissions:
   contents: read
 
 concurrency:
-  group: verdict-${{ github.event.pull_request.number }}
+  # One verdict per pull request branch at a time; a newer push replaces the older run.
+  group: verdict-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 jobs:
+  select:
+    # Which pull request, and does it submit a solution at all?
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      pr: ${{ steps.pr.outputs.number }}
+      base_sha: ${{ steps.pr.outputs.base_sha }}
+      head_sha: ${{ steps.pr.outputs.head_sha }}
+      solution: ${{ steps.kind.outputs.solution }}
+    steps:
+      - name: Check out the default branch (trusted code only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r tools/requirements.lock
+      - name: Find the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          python tools/ci.py find-pr --repo "$GITHUB_REPOSITORY" --sha "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+      - name: Does it change anything under solutions/?
+        id: kind
+        env:
+          PR: ${{ steps.pr.outputs.number }}
+          BASE_SHA: ${{ steps.pr.outputs.base_sha }}
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+        run: |
+          git fetch --no-tags origin "+refs/pull/${PR}/head:refs/remotes/pr/head"
+          if [ "$(git rev-parse refs/remotes/pr/head)" != "$HEAD_SHA" ]; then
+            echo "The pull request changed while this run started; the newer run will decide."
+            exit 1
+          fi
+          echo "solution=$(python tools/ci.py touches-solutions --base "$BASE_SHA" --head "$HEAD_SHA")" >> "$GITHUB_OUTPUT"
+
   verify:
+    needs: select
+    if: needs.select.outputs.solution == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 380
     permissions:
@@ -41,7 +90,7 @@ jobs:
       code: ${{ steps.verdict.outputs.code }}
       report: ${{ steps.verdict.outputs.report }}
     steps:
-      - name: Check out the base branch (trusted code only)
+      - name: Check out the default branch (trusted code only)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
@@ -54,9 +103,9 @@ jobs:
       - name: Bring in the submission files, as data
         id: sub
         env:
-          PR: ${{ github.event.pull_request.number }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ needs.select.outputs.pr }}
+          BASE_SHA: ${{ needs.select.outputs.base_sha }}
+          HEAD_SHA: ${{ needs.select.outputs.head_sha }}
         run: |
           git fetch --no-tags origin "+refs/pull/${PR}/head:refs/remotes/pr/head"
           if [ "$(git rev-parse refs/remotes/pr/head)" != "$HEAD_SHA" ]; then
@@ -97,7 +146,7 @@ jobs:
           fi
 
   publish:
-    needs: verify
+    needs: [select, verify]
     # Not when the run was cancelled (a newer push replaced it) or the job crashed.
     if: ${{ !cancelled() && needs.verify.result == 'success' }}
     runs-on: ubuntu-latest
@@ -108,8 +157,8 @@ jobs:
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
-      PR: ${{ github.event.pull_request.number }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      PR: ${{ needs.select.outputs.pr }}
+      HEAD_SHA: ${{ needs.select.outputs.head_sha }}
       CODE: ${{ needs.verify.outputs.code }}
       MALFORMED: ${{ needs.verify.outputs.malformed }}
       REPORT: ${{ needs.verify.outputs.report }}
