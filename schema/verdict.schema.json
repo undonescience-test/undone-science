@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://undone.science/schema/verdict.schema.json",
+  "$id": "https://undonescience.github.io/schema/verdict.schema.json",
   "title": "Verifier verdict",
   "description": "What a verifier writes to $US_OUT/verdict.json. See docs/CONTRACTS.md.",
   "type": "object",
