@@ -30,6 +30,9 @@ import gh  # noqa: E402
 from common import REPO_ROOT, load_params, load_yaml, set_top_level, utf8_output  # noqa: E402
 
 
+TRUSTED_COMMENTER = "github-actions"  # the login `gh` reports for comments made with the workflow's GITHUB_TOKEN
+
+
 def mark_verified(text: str, solution: str, pr: int, date: str) -> str:
     text = set_top_level(text, "status", "verified")
     return set_top_level(text, "verification", {"solution": solution, "pull_request": pr, "date": date})
@@ -86,6 +89,9 @@ def score_from_comments(repo: str, pr: int) -> float | None:
     """Score from the trusted verdict comment, if it reported one."""
     data = gh.run_json(["pr", "view", str(pr), "--repo", repo, "--json", "comments"]) or {}
     for c in reversed(data.get("comments", [])):
+        # Anyone can comment on a pull request; only the verdict workflow's own comments count.
+        if (c.get("author") or {}).get("login") != TRUSTED_COMMENTER:
+            continue
         body = c.get("body", "")
         if "Trusted verdict" in body and "- Score: `" in body:
             try:

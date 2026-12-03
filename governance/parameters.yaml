@@ -77,6 +77,7 @@ verifier:                               # resources given to every verifier cont
   pids_limit: 512
   tmpfs_mb: 1024
   max_summary_chars: 1000               # longer verdict summaries are truncated
+  max_work_mb: 512                      # most a submission's run stage may leave for the judge
 
 submissions:
   max_files: 500

@@ -60,7 +60,9 @@ these directories:
 | `/submission` | `US_SUBMISSION` | read-only | The submission directory |
 | `/data` | `US_DATA` | read-only | Input data, downloaded and hash-checked beforehand; each file is named by its `filename`, or else by the last segment of its URL |
 | `/hidden` | `US_HIDDEN` | read-only | Benchmark hidden data, trusted verdict only. The variable is empty when the data is absent. |
-| `/out` | `US_OUT` | read-write | Where the verdict is written |
+| `/prep` | `US_PREP` | read-only, except in the prepare stage | Written by the prepare stage (see "Stages"); empty variable if the problem has none |
+| `/work` | `US_WORK` | read-only, except in the run stage | Written by the run stage, where the submission executes; empty variable if the problem has none |
+| `/out` | `US_OUT` | read-write, judge only | Where the verdict is written |
 
 **Verifiers must read the directories from the environment variables**, not
 from hard-coded paths, so that the same verifier also runs locally.
@@ -118,6 +120,45 @@ See [`templates/problem/verifier/verify.py`](../templates/problem/verifier/verif
 for a minimal verifier, and [`examples/problems/`](../examples/problems/) for
 one complete verifier per contract type.
 
+### Stages
+
+A verifier that **executes submitted code** must not do it in the process that
+decides. Code that runs in the same container as the judge can write
+`verdict.json` itself, or keep rewriting it from a background process until the
+container stops. So the work is split into up to three containers, each started
+fresh from the same image, one after the other:
+
+| Stage | Declared as | Trusted | Sees | Writes |
+|---|---|---|---|---|
+| `prepare` (optional) | `contract.verifier.prepare` | yes | `/problem`, `/verifier`, `/data`, the submission is **not** mounted for it to run | `/prep` |
+| `run` | `contract.verifier.run` | **no**: this is where submitted code executes | `/problem`, `/verifier`, `/submission`, `/data`, `/prep` | `/work` only; no `/out`, no hidden data |
+| judge | `contract.verifier.command` | yes | everything, including `/hidden`, plus `/prep` and `/work` | `/out` only |
+
+Rules:
+
+- Every verifier that runs submitted code declares a `run` stage. One that never
+  executes the submission (it only reads a file such as `predictions.csv`)
+  declares `runs_submission_code: false` instead, and has only the judge.
+- The judge reads `/work` **as plain data**: it parses what is there and never
+  imports, executes or loads code from it (no `pickle`, no `exec`, no `R` `source()`
+  or `load()` of files the submission wrote). It checks sizes before allocating
+  memory for what it reads, and treats a missing or malformed result as a
+  rejection with a clear message, not as a fault.
+- Hidden benchmark data reaches only the judge.
+- Anything that must be hidden from, or beyond the reach of, the submission
+  (perturbed data, random seeds, networks to train on) is made in `prepare`.
+- The run stage can crash or time out. A timeout rejects the submission; any
+  other exit is left to the judge, which sees what was produced.
+- Stage time limits add up to at most `contracts.max_timeout_minutes`.
+- The host never follows links or trusts names that the run stage created: the
+  runner refuses symlinks and special files, caps the size of `/work`
+  (`verifier.max_work_mb`), and reads only `verdict.json`, as a regular file.
+- A stage's time limit is its `timeout_minutes`.
+
+Example: `reproduce-mauerer-2019-party-intercepts` prepares the perturbed data,
+runs `run.R` twice in the run stage, and the judge compares the tables the runs
+left in `/work` with the authors' deposited table.
+
 ### The failing example is tested
 
 When a pull request adds or changes a proposal or a problem, CI runs its
@@ -160,10 +201,15 @@ Verification follows the same trust split used by
    - The workflow, the tools and the problem's verifier all come from the base
      branch. Nothing from the pull request is executed on the runner.
    - Only the files of the submission directory are checked out, as data.
-   - The workflow runs the verifier in the sandbox. For benchmarks, it mounts
-     the hidden data at `/hidden`.
+   - The workflow runs the verifier in the sandbox (its stages, see above). For
+     benchmarks, it mounts the hidden data at `/hidden`, in the judge only.
+   - It has two jobs. `verify` runs the sandbox with a read-only token and no
+     GitHub App key, and hands over only an exit code and a Markdown report.
+     `publish` holds the write token and the App key and runs nothing from the
+     pull request.
    - It comments the verdict and labels the pull request `verified`,
-     `rejected` or `fault`.
+     `rejected` or `fault`. A verdict is for one commit: it is discarded if the
+     pull request has moved on, and the auto-merge is pinned to that commit.
 
 A maintainer merges a `verified` pull request. The status workflow then
 prepares, on the `status-updates` branch, the change that sets the problem's

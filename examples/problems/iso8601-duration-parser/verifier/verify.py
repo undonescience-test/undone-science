@@ -1,61 +1,56 @@
-"""Verifier for iso8601-duration-parser (artifact-tests).
+"""Judge for iso8601-duration-parser (artifact-tests).
 
-Imports the submission's duration.py and runs tests/cases.json against it.
+Stages (docs/CONTRACTS.md, "Stages"): run_cases.py (untrusted) imports the submission's
+duration.py and records what parse_duration returns for every case in tests/cases.json.
+This file compares that record, read as plain data, with the expected values. It never
+imports or runs anything from the submission.
 """
 
-import importlib.util
 import json
 import os
 from pathlib import Path
 
 PROBLEM = Path(os.environ.get("US_PROBLEM", "/problem"))
 SUBMISSION = Path(os.environ.get("US_SUBMISSION", "/submission"))
+WORK = Path(os.environ.get("US_WORK", "/work"))
 OUT = Path(os.environ.get("US_OUT", "/out"))
 
 
 def verdict(passed, summary, score=None, details=None):
     OUT.joinpath("verdict.json").write_text(
-        json.dumps({"schema_version": 1, "pass": passed, "score": score, "summary": summary, "details": details or {}}),
+        json.dumps({"schema_version": 1, "pass": passed, "score": score, "summary": summary[:900], "details": details or {}}),
         encoding="utf-8",
     )
 
 
 def main():
-    module_path = SUBMISSION / "duration.py"
-    if not module_path.is_file():
+    if not (SUBMISSION / "duration.py").is_file():
         return verdict(False, "duration.py not found in the submission")
-    try:
-        spec = importlib.util.spec_from_file_location("submission_duration", module_path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        parse = module.parse_duration
-    except Exception as exc:  # noqa: BLE001 - any import failure is a rejection
-        return verdict(False, f"could not import parse_duration: {type(exc).__name__}: {exc}")
-
     cases = json.loads((PROBLEM / "tests" / "cases.json").read_text(encoding="utf-8"))
+    try:
+        results = json.loads((WORK / "results.json").read_text(encoding="utf-8"))
+        if "import_error" not in results:
+            assert len(results["valid"]) == len(cases["valid"]) and len(results["invalid"]) == len(cases["invalid"])
+    except Exception:  # noqa: BLE001 - the run stage did not finish: rejection, not a fault
+        return verdict(False, "the test run did not finish (crashed or ran out of resources)")
+    if "import_error" in results:
+        return verdict(False, f"could not import parse_duration: {results['import_error']}")
+
     failures = []
-    for text, expected in cases["valid"]:
-        try:
-            got = parse(text)
-            if not isinstance(got, (int, float)) or abs(got - expected) > 1e-9:
-                failures.append(f"{text!r}: expected {expected}, got {got!r}")
-        except Exception as exc:  # noqa: BLE001
-            failures.append(f"{text!r}: raised {type(exc).__name__}")
-    for text in cases["invalid"]:
-        try:
-            got = parse(text)
+    for (text, expected), got in zip(cases["valid"], results["valid"]):
+        if "value" not in got or abs(got["value"] - expected) > 1e-9:
+            seen = got.get("value", got.get("bad_type") or f"raised {got.get('error')}")
+            failures.append(f"{text!r}: expected {expected}, got {seen!r}")
+    for text, got in zip(cases["invalid"], results["invalid"]):
+        if got.get("error") != "ValueError":
             failures.append(f"{text!r}: expected ValueError, got {got!r}")
-        except ValueError:
-            pass
-        except Exception as exc:  # noqa: BLE001
-            failures.append(f"{text!r}: expected ValueError, raised {type(exc).__name__}")
 
     total = len(cases["valid"]) + len(cases["invalid"])
     passed = total - len(failures)
     summary = f"{passed}/{total} cases pass"
     if failures:
         summary += "; first failures: " + "; ".join(failures[:3])
-    verdict(not failures, summary, passed / total, {"failures": failures})
+    verdict(not failures, summary, passed / total, {"failures": failures[:50]})
 
 
 if __name__ == "__main__":

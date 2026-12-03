@@ -1,56 +1,59 @@
-"""Verifier for spain-ica-reference-implementation (artifact-tests).
+"""Judge for spain-ica-reference-implementation (artifact-tests).
 
-Imports the submission's ica.py and runs every case in tests/cases.json.
+Stages (docs/CONTRACTS.md, "Stages"): run_cases.py (untrusted) imports the submission and
+calls it on every case in tests/cases.json, recording the outcomes in /work/results.json.
+This file reads that record as plain data and compares it with the expected values. It never
+imports or runs anything from the submission.
 """
 
-import importlib.util
 import json
 import os
 from pathlib import Path
 
 PROBLEM = Path(os.environ.get("US_PROBLEM", "/problem"))
 SUBMISSION = Path(os.environ.get("US_SUBMISSION", "/submission"))
+WORK = Path(os.environ.get("US_WORK", "/work"))
 OUT = Path(os.environ.get("US_OUT", "/out"))
 
 
 def verdict(passed, summary, score=None, details=None):
     (OUT / "verdict.json").write_text(json.dumps({
-        "schema_version": 1, "pass": passed, "score": score, "summary": summary, "details": details or {},
+        "schema_version": 1, "pass": passed, "score": score, "summary": summary[:900], "details": details or {},
     }), encoding="utf-8")
 
 
-def run_case(module, case):
-    fn = getattr(module, case["call"])
+def judge_case(case, got):
     expected = case["expected"]
-    try:
-        got = fn(*case["args"])
-    except Exception as exc:  # noqa: BLE001 - any exception is compared with the expectation
-        if expected.get("error") == type(exc).__name__:
+    if got is None:
+        return "no result recorded"
+    if "error" in got:
+        if expected.get("error") == got["error"]:
             return None
-        return f"raised {type(exc).__name__}: {exc}"
+        return f"raised {got['error']}: {got.get('message', '')}"
     if "error" in expected:
-        return f"expected {expected['error']}, got {got!r}"
-    if got != expected["value"]:
-        return f"expected {expected['value']!r}, got {got!r}"
+        return f"expected {expected['error']}, got {got.get('value', got.get('repr'))!r}"
+    if "unserialisable" in got or got["value"] != expected["value"]:
+        return f"expected {expected['value']!r}, got {got.get('value', got.get('repr'))!r}"
     return None
 
 
 def main():
-    path = SUBMISSION / "ica.py"
-    if not path.is_file():
+    if not (SUBMISSION / "ica.py").is_file():
         return verdict(False, "ica.py not found in the submission")
     try:
-        spec = importlib.util.spec_from_file_location("submission_ica", path)
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
-        module.classify, module.compute  # noqa: B018 - presence check
-    except Exception as exc:  # noqa: BLE001
-        return verdict(False, f"could not import classify and compute from ica.py: {type(exc).__name__}: {exc}")
+        results = json.loads((WORK / "results.json").read_text(encoding="utf-8"))
+        recorded = results["cases"]
+        if not isinstance(recorded, dict):
+            raise ValueError("cases is not an object")
+    except Exception:  # noqa: BLE001 - the run stage did not finish: rejection, not a fault
+        return verdict(False, "the test run did not finish (crashed or ran out of resources)")
+    if "import_error" in results:
+        return verdict(False, f"could not import classify and compute from ica.py: {results['import_error']}")
 
     cases = json.loads((PROBLEM / "tests" / "cases.json").read_text(encoding="utf-8"))["cases"]
     failures = []
     for case in cases:
-        problem = run_case(module, case)
+        problem = judge_case(case, recorded.get(case["name"]))
         if problem:
             failures.append(f"{case['name']}: {problem}")
     passed = len(cases) - len(failures)

@@ -112,7 +112,7 @@ METHOD.md     what you implemented, every choice above, and the results you saw
 - `model.npz` must contain `w_out` (N), `b` (scalar), `x` (N, the state at the
   end of learning) and `learn_seconds` (= 400).
 - The container has NumPy and SciPy (Jupyter `scipy-notebook`, Python 3.12) and
-  no network. Each training run must finish within 40 minutes.
+  no network. Each training run must finish within 25 minutes.
 - The verifier draws fresh random seeds every time, so tuning to particular
   seeds does not help.
 
