@@ -1,0 +1,57 @@
+---
+import Base from '../../layouts/Base.astro';
+import Lifecycle from '../../components/Lifecycle.astro';
+import { dictionary, localeOf, localePaths } from '../../i18n';
+import { fileUrl } from '../../lib/repo';
+
+export const getStaticPaths = () => localePaths();
+
+const locale = localeOf(Astro.params.lang);
+const t = dictionary(locale);
+const types = ['reproducible-computation', 'benchmark', 'artifact-tests'] as const;
+---
+
+<Base locale={locale} path="how-it-works/" title={t.how.title} description={t.how.lead} section="how">
+  <div class="wrap page">
+    <h1>{t.how.title}</h1>
+    <p class="lead">{t.how.lead}</p>
+
+    <section class="block">
+      <h2>{t.how.lifeTitle}</h2>
+      <Lifecycle locale={locale} />
+      <p class="measure">{t.how.challengeNote}</p>
+    </section>
+
+    <section class="block">
+      <h2>{t.how.contractTitle}</h2>
+      <p class="measure">{t.how.contractLead}</p>
+      <ul class="principles">
+        {types.map((type) => (
+          <li>
+            <h3>{t.contract[type]}</h3>
+            <p>{t.contractHelp[type]}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="block prose">
+      <h2>{t.how.admissionTitle}</h2>
+      <ul>{t.how.admission.map((line) => <li>{line}</li>)}</ul>
+
+      <h2>{t.how.reputationTitle}</h2>
+      <p>{t.how.reputationText}</p>
+
+      <h2>{t.how.ethicsTitle}</h2>
+      <ul>{t.how.ethics.map((line) => <li>{line}</li>)}</ul>
+
+      <h2>{t.how.rules}</h2>
+      <ul>
+        <li><a href={fileUrl('GOVERNANCE.md')}>{t.how.governance}</a></li>
+        <li><a href={fileUrl('docs/CONTRACTS.md')}>{t.how.contracts}</a></li>
+        <li><a href={fileUrl('REPUTATION.md')}>{t.how.reputationDoc}</a></li>
+        <li><a href={fileUrl('ETHICS.md')}>{t.how.ethicsDoc}</a></li>
+      </ul>
+    </section>
+  </div>
+</Base>

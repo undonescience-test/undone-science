@@ -1,0 +1,35 @@
+---
+import { dictionary, type Locale } from '../i18n';
+
+interface Props {
+  text: string;
+  locale: Locale;
+}
+
+const { text, locale } = Astro.props;
+const t = dictionary(locale);
+---
+
+<div class="command">
+  <pre tabindex="0" lang="en"><code>{text}</code></pre>
+  <!-- Shown by the script below, so there is no dead button without JavaScript. -->
+  <button type="button" data-copy data-copied={t.join.copied} aria-live="polite" hidden>{t.join.copy}</button>
+</div>
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
+    if (!navigator.clipboard) continue;
+    button.hidden = false;
+    const label = button.textContent;
+    button.addEventListener('click', async () => {
+      const text = button.parentElement?.querySelector('code')?.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        return; // permission refused: the text can still be selected by hand
+      }
+      button.textContent = button.dataset.copied ?? label;
+      setTimeout(() => (button.textContent = label), 2000);
+    });
+  }
+</script>

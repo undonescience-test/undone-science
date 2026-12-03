@@ -1,0 +1,38 @@
+---
+import Base from '../../../layouts/Base.astro';
+import ProblemCard from '../../../components/ProblemCard.astro';
+import { dictionary, localeOf, localePaths } from '../../../i18n';
+import { allProblems, fileUrl } from '../../../lib/repo';
+
+export const getStaticPaths = () => localePaths();
+
+const locale = localeOf(Astro.params.lang);
+const t = dictionary(locale);
+const problems = allProblems();
+const statuses = [...new Set(problems.map((p) => p.status))];
+---
+
+<Base locale={locale} path="problems/" title={t.problems.title} description={t.problems.lead} section="problems">
+  <div class="wrap page">
+    <h1>{t.problems.title}</h1>
+    <p class="lead">{t.problems.lead}</p>
+    {statuses.length > 0 && (
+      <dl class="legend">
+        {statuses.map((s) => (
+          <div>
+            <dt><span class={`badge ${s}`}>{t.status[s]}</span></dt>
+            <dd>{t.statusHelp[s]}</dd>
+          </div>
+        ))}
+      </dl>
+    )}
+    {problems.length === 0 ? (
+      <p>{t.problems.empty}</p>
+    ) : (
+      <div class="cards">
+        {problems.map((p) => <ProblemCard problem={p} locale={locale} />)}
+      </div>
+    )}
+    <p class="after"><a href={fileUrl('CONTRIBUTING.md#proposing-a-problem')}>{t.problems.propose}</a></p>
+  </div>
+</Base>

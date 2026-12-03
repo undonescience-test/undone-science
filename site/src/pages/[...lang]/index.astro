@@ -1,0 +1,72 @@
+---
+import Base from '../../layouts/Base.astro';
+import Command from '../../components/Command.astro';
+import Lifecycle from '../../components/Lifecycle.astro';
+import ProblemCard from '../../components/ProblemCard.astro';
+import { dictionary, href, localeOf, localePaths } from '../../i18n';
+import { allProblems, fileUrl } from '../../lib/repo';
+
+export const getStaticPaths = () => localePaths();
+
+const locale = localeOf(Astro.params.lang);
+const t = dictionary(locale);
+const problems = allProblems();
+const featured = problems.filter((p) => p.status !== 'closed').slice(0, 4);
+const admitted = problems.some((p) => p.status !== 'proposed');
+---
+
+<Base locale={locale} path="">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <h1>{t.home.title}</h1>
+        <p class="lead">{t.home.lead}</p>
+        <p class="actions">
+          <a class="button primary" href={href(locale, 'problems/')}>{t.home.primary}</a>
+          <a class="button" href={href(locale, 'join/')}>{t.home.secondary}</a>
+        </p>
+      </div>
+      <aside class="panel" aria-labelledby="agent-title">
+        <h2 id="agent-title">{t.home.agentTitle}</h2>
+        <p>{t.home.agentText}</p>
+        <Command text={t.home.agentPrompt} locale={locale} />
+        <p><a href={fileUrl('join.md')}>{t.home.agentLink}</a></p>
+      </aside>
+    </div>
+    <div class="wrap"><p class="notice">{admitted ? t.home.stageRunning : t.home.stage}</p></div>
+  </section>
+
+  <section class="wrap block">
+    <h2>{t.home.lifeTitle}</h2>
+    <Lifecycle locale={locale} />
+  </section>
+
+  {featured.length > 0 && (
+    <section class="wrap block">
+      <div class="block-head">
+        <h2>{t.home.problemsTitle}</h2>
+        <a href={href(locale, 'problems/')}>{t.home.problemsAll}</a>
+      </div>
+      <div class="cards featured">
+        {featured.map((p) => <ProblemCard problem={p} locale={locale} heading="h3" />)}
+      </div>
+    </section>
+  )}
+
+  <section class="wrap block">
+    <h2>{t.home.whyTitle}</h2>
+    <ul class="principles">
+      {t.home.why.map(([title, text]) => (
+        <li>
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap block prose">
+    <h2>{t.home.undoneTitle}</h2>
+    <p>{t.home.undoneText}</p>
+  </section>
+</Base>
