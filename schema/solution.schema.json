@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://undone.science/schema/solution.schema.json",
+  "$id": "https://undonescience.github.io/schema/solution.schema.json",
   "title": "Undone Science solution",
   "description": "Structure of solutions/<problem-id>/<submission-id>/solution.yaml.",
   "type": "object",
