@@ -23,8 +23,8 @@ AIC, BIC). The largest relative difference from the deposited `Table1.txt` is
 5 respondents: N becomes 710, sample shares follow the data and the estimates
 change.
 
-This means the published Table 1 holds exactly, eleven years of package
-evolution later, once the renamed coefficients are mapped back.
+This means the published Table 1 holds exactly, about seven years of
+package evolution later, once the renamed coefficients are mapped back.
 
 ## Environment
 

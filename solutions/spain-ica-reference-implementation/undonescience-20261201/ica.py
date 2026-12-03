@@ -36,7 +36,7 @@ def round_half_up(x: float) -> int:
 def _valid(pollutant, value):
     if value is None or isinstance(value, bool) or not isinstance(value, (int, float)):
         return False
-    if math.isnan(value) or value < 0:
+    if math.isnan(value) or math.isinf(value) or value < 0:
         return False
     return round_half_up(value) <= UPPER[pollutant][-1]
 
