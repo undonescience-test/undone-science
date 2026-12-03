@@ -197,7 +197,14 @@ Verification follows the same trust split used by
    every solution pull request, with no secrets and a read-only token. It runs
    the verifier and shows the result in the job summary. For a benchmark, it
    checks the format only.
-2. **Trusted verdict** (`verdict.yml`, on `pull_request_target`).
+2. **Trusted verdict** (`verdict.yml`, on `workflow_run`). GitHub blocks
+   `pull_request_target` by default in public repositories, so a minimal
+   `pr-announce.yml` (on `pull_request`, no secrets, no permissions, executes
+   nothing) is the trigger: when it completes, `verdict.yml` and `triage.yml`
+   start with the default branch's code and the permissions they ask for. They
+   find the pull request through the API from the commit SHA, not from the event
+   payload. For a first-time contributor GitHub may hold the `pr-announce` run until
+   a maintainer approves it.
    - The workflow, the tools and the problem's verifier all come from the base
      branch. Nothing from the pull request is executed on the runner.
    - Only the files of the submission directory are checked out, as data.

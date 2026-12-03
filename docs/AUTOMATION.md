@@ -74,15 +74,12 @@ else.
 
 The workflows install from `tools/requirements.lock`, which pins every package,
 including the transitive ones, to a hash (`pip install --require-hashes`).
-`tools/requirements.txt` lists only the direct dependencies. To update, change
-`requirements.txt`, then regenerate the lock for Linux x86-64 and Python 3.12:
-
-```
-pip download -r tools/requirements.txt -d wheels --platform manylinux2014_x86_64     --python-version 3.12 --implementation cp --only-binary=:all:
-```
-
-and write each wheel's name, version and `sha256` into the lock (drop
-`colorama`, which only Windows needs).
+`tools/requirements.txt` lists only the direct dependencies. To update, change `requirements.txt` and regenerate the lock inside the same
+Python version the workflows use, so that the platform-specific dependencies are
+the right ones: in a `python:3.12-slim` container run
+`pip download -r tools/requirements.txt -d wheels --only-binary=:all:` and write each
+wheel's name, version and `sha256` into the lock. Check it with
+`pip install --require-hashes --dry-run -r tools/requirements.lock`.
 
 ## Switching it off
 

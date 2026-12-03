@@ -1,0 +1,26 @@
+# Announces that a pull request was opened or updated, and does nothing else.
+#
+# GitHub blocks `pull_request_target` by default in public repositories, so the
+# workflows that need to write to a pull request (triage, verdict) are started
+# from here instead: they run on `workflow_run`, when this workflow completes,
+# with the default branch's code and the permissions they ask for. This one runs
+# the pull request's own workflow definition, so it has no secrets, no token
+# permissions and executes nothing from the pull request.
+#
+# For a pull request from a new contributor, GitHub may hold this run until a
+# maintainer approves it ("Approve and run workflows"); triage and verdict then
+# start when it completes.
+name: pr-announce
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  announce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Pull request updated; triage and verdict start from the workflow_run trigger."
