@@ -1,19 +1,20 @@
-/* An editorial look: warm paper, ink, one green. The four status colours are
-   always paired with a text label, never used alone. */
+/* An editorial look in the logo's colours: paper, navy ink and a coral accent
+   (darkened on light backgrounds so that text keeps its contrast). The status
+   colours are always paired with a text label, never used alone. */
 :root {
-  --bg: #faf8f3;
+  --bg: #fbfaf7;
   --surface: #ffffff;
-  --ink: #18221d;
-  --muted: #4d5a53;
-  --line: #dad5c7;
-  --accent: #14603a;
-  --accent-strong: #0e4a2c;
+  --ink: #021a31;
+  --muted: #46556a;
+  --line: #dbd9d1;
+  --accent: #b32d1a;
+  --accent-strong: #8a2112;
   --on-accent: #ffffff;
   --proposed: #875000;
   --open: #14603a;
   --verified: #1d4f91;
   --resolved: #5f3b8c;
-  --closed: #4d5a53;
+  --closed: #46556a;
   --serif: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
   --sans: 'Source Sans 3 Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'Cascadia Code', Consolas, 'Liberation Mono', monospace;
@@ -22,19 +23,19 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111512;
-    --surface: #1a201c;
+    --bg: #0c1522;
+    --surface: #142133;
     --ink: #e7ebe6;
-    --muted: #a8b3ac;
-    --line: #333d37;
-    --accent: #7fd3a3;
-    --accent-strong: #a3e3bf;
-    --on-accent: #08180f;
+    --muted: #a9b5c4;
+    --line: #2c3c52;
+    --accent: #ff8a76;
+    --accent-strong: #ffb0a2;
+    --on-accent: #2b0700;
     --proposed: #f0b660;
     --open: #7fd3a3;
     --verified: #93c0f7;
     --resolved: #cbaaf2;
-    --closed: #a8b3ac;
+    --closed: #a9b5c4;
   }
 }
 
@@ -95,13 +96,9 @@ main:focus { outline: none; }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  min-height: 44px;
-  color: var(--ink);
-  font: 600 1.3rem var(--serif);
-  text-decoration: none;
+  min-height: 48px;
 }
-.brand svg { color: var(--accent); }
+.brand img { display: block; height: 48px; width: auto; }
 nav ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; list-style: none; margin: 0; padding: 0; }
 nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; border-bottom: 2px solid transparent; }
 nav a:hover { border-bottom-color: var(--line); }

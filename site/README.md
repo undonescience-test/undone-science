@@ -8,7 +8,7 @@ site is built.
 ```
 cd site
 npm ci
-npm run dev       # http://localhost:4321/undone-science/
+npm run dev       # http://localhost:4321/
 npm run check     # type check
 npm run build     # output in dist/
 ```
@@ -34,13 +34,27 @@ text (never `set:html`), and turn it into a link only through `safeUrl()`.
 The site sets no cookies and loads nothing from third parties; fonts are served
 with it. Keep it that way.
 
+## Logo
+
+`public/logo.webp` and `public/logo-dark.webp` are the header logo for the
+light and dark themes; `public/favicon.png` and `public/apple-touch-icon.png`
+are the symbol alone. The colours are navy `#021a31` and coral `#fb4934`.
+
 ## Publishing
 
-The `site` workflow builds every change. It publishes nothing until a
-maintainer:
+The site is served at <https://undonescience.github.io/>. GitHub serves that
+address from a repository called `undonescience/undonescience.github.io`, so
+the `site` workflow builds here and pushes the result there. That repository
+holds only generated files: change nothing in it by hand.
 
-1. sets **Settings → Pages → Source** to **GitHub Actions**;
-2. creates the repository variable `SITE_PUBLISH` with the value `true`;
-3. runs the `site` workflow on `main`.
+One-time setup:
 
-For a custom domain, set it in **Settings → Pages** and run the workflow again.
+1. Create the public repository `undonescience/undonescience.github.io`.
+2. Create an SSH key pair used for nothing else. Add the public key to that
+   repository as a deploy key **with write access**, and the private key to
+   this repository as the Actions secret `SITE_DEPLOY_KEY`. Delete the local
+   copy.
+3. Create the repository variable `SITE_PUBLISH` with the value `true`.
+4. Run the `site` workflow on `main`.
+5. In the Pages repository, check that **Settings → Pages** deploys from the
+   `main` branch, folder `/`.
