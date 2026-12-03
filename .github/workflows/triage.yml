@@ -36,9 +36,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
         run: |
           # An unknown or ambiguous pull request (closed meanwhile, same commit in two) is skipped.
-          if ! python tools/ci.py find-pr --repo "$GITHUB_REPOSITORY" --sha "$HEAD_SHA" >> "$GITHUB_OUTPUT"; then
+          if ! python tools/ci.py find-pr --repo "$GITHUB_REPOSITORY" --sha "$HEAD_SHA" --head-repo-id "$HEAD_REPO_ID" >> "$GITHUB_OUTPUT"; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 

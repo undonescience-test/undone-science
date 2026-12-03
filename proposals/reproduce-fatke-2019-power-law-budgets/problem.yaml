@@ -54,7 +54,9 @@ contract:
     directory, installs the submission's vendored R packages offline, runs
     Rscript run.R (time limit 120 minutes, no network) and compares table1.csv
     and table2.csv with the deposited originals: n and n_tail exactly; median,
-    sigma, x_max, x_min, alpha and every value of table 2 within 0.002; the
+    sigma, x_max, x_min, alpha and every value of table 2 within 0.002, except
+    the log-normal comparison for Outlays and Domestic (statistic and p value
+    within 0.015, because that fit does not converge); the
     bootstrap standard errors within 30 % relative; the bootstrap p values
     within 0.07. It then runs again with the last five years removed from
     budget.csv and checks that n, median, sigma and x_max in table1.csv follow

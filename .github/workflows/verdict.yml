@@ -62,8 +62,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_REPO_ID: ${{ github.event.workflow_run.head_repository.id }}
         run: |
-          python tools/ci.py find-pr --repo "$GITHUB_REPOSITORY" --sha "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          python tools/ci.py find-pr --repo "$GITHUB_REPOSITORY" --sha "$HEAD_SHA" --head-repo-id "$HEAD_REPO_ID" >> "$GITHUB_OUTPUT"
       - name: Does it change anything under solutions/?
         id: kind
         env:

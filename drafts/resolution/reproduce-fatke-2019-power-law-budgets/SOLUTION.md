@@ -12,9 +12,9 @@ doi:10.7910/DVN/8DWAZW), runs again in a pinned, offline R 4.4.2 environment.
 Table 1 reproduces **identically**, character for character, including the
 bootstrap standard errors and p values from 1000 parallel simulations. Table
 2 reproduces identically except the log-normal comparison for Outlays and
-Domestic, which differs by 0.001–0.002 in both the test statistic and the
-p value — well within the contract's tolerance, and not enough to change any
-conclusion (every p value stays far from significance either way).
+Domestic, which can differ in the third decimal from one run to another. That
+fit does not converge (see below), so the contract allows 0.015 there. No
+conclusion changes: p stays near 0.94.
 
 ## Method
 
@@ -28,21 +28,21 @@ replacing `library(tidyverse)` with `library(magrittr)`, since the main part
 uses only the `%>%` pipe and the full tidyverse would otherwise pull in
 dozens of compiled packages for nothing; this and the appendix (not run, out
 of scope for this problem) are the only departures from the original,
-documented in `CHANGES.md`. The small discrepancy in the log-normal fit was
-investigated rather than dismissed: re-running with the current poweRlaw
-1.0.0 produces the same discrepancy, ruling out the package's version as the
-cause. The log-normal fit is the only one of the four distributional
-comparisons estimated by numerical optimisation, so a change in R's
-optimiser or numerics between R 3.5.1 (the author's version) and 4.4.2 is the
-most likely explanation, though this was not confirmed further.
+documented in `CHANGES.md`.
+
+For Outlays and Domestic the log-normal fit does not converge: `optim` stops
+at its iteration limit, and the likelihood still improves as the log-mean goes
+down. Moving the starting point by about one part in 10¹⁰ is enough to change
+the third decimal of the comparison. The published values are therefore one of
+the points where the optimiser can stop, not a well-defined estimate.
 
 ## Limitations
 
 - Only the main part of the script (through Table 2) was run; the appendix
   tables are out of scope for this problem and were not attempted.
-- The log-normal discrepancy in Table 2 (Outlays, Domestic) is unresolved:
-  it is shown not to depend on the poweRlaw version, but its root cause in
-  the wider numerical stack is not confirmed.
+- The log-normal values of Table 2 for Outlays and Domestic are not stable.
+  What differs between machines that makes the optimiser stop elsewhere was not
+  established.
 
 ## How to reuse it
 
@@ -52,6 +52,5 @@ most likely explanation, though this was not confirmed further.
 - Licence: Apache-2.0 (code) / CC BY 4.0 (this report and other
   documentation). The deposited data and original script keep their own
   CC0-1.0 licence (problem.yaml).
-- Usage: run `run.R` in `rocker/r-ver:4.4.2` with poweRlaw 0.70.2 (or 1.0.0,
-  which gives the same results) to regenerate `table2.csv`; see
+- Usage: run `run.R` in `rocker/r-ver:4.4.2` with poweRlaw 0.70.2 (or 1.0.0) to regenerate `table2.csv`; see
   `vendor/ORDER` for the offline package build order.

@@ -9,7 +9,9 @@
 # The judge compares table1.csv and table2.csv of the first run with the authors' deposited
 # tables (reference/):
 #   - deterministic values (n, n_tail exactly; median, sigma, x_max, x_min, alpha and all of
-#     table 2 within 0.002, i.e. the printed 3 decimals);
+#     table 2 within 0.002, i.e. the printed 3 decimals), except the log-normal comparison
+#     for Outlays and Domestic (test statistic and p, within 0.015): that fit does not converge,
+#     so the point where the optimiser stops, and the 3rd decimal, are not stable;
 #   - bootstrap standard errors within 30 % relative, bootstrap p within 0.07.
 # The second run, on data without the last 5 years, must follow the data: n, median, sigma
 # and x_max are recomputed here.
@@ -21,6 +23,7 @@ DATA <- env("US_DATA", "/data")
 WORK <- env("US_WORK", "/work")
 OUT <- env("US_OUT", "/out")
 DET_TOL <- 0.002
+LN_TOL <- 0.015    # table 2, log-normal row, Outlays and Domestic only
 SE_REL_TOL <- 0.30
 P_TOL <- 0.07
 EPS <- 1e-9        # floating-point slack: "within 0.002" includes 0.002
@@ -92,7 +95,9 @@ for (i in seq_len(nrow(ref1$body))) {
 }
 for (i in seq_len(nrow(ref2$body))) for (j in 2:7) {
   g <- num(got2$body[i, j]); r <- num(ref2$body[i, j])
-  check(sprintf("table2 %s col %d", ref2$body[i, 1], j), got2$body[i, j], ref2$body[i, j], !is.na(g) && abs(g - r) <= DET_TOL + EPS)
+  # columns: 1 label, 2-3 Outlays (statistic, p), 4-5 Domestic, 6-7 Defense
+  tol <- if (ref2$body[i, 1] == "Log-normal" && j <= 5) LN_TOL else DET_TOL
+  check(sprintf("table2 %s col %d", ref2$body[i, 1], j), got2$body[i, j], ref2$body[i, j], !is.na(g) && abs(g - r) <= tol + EPS)
 }
 if (length(problems) > 0)
   verdict(FALSE, sprintf("%d values differ beyond tolerance; first: %s", length(problems), paste(utils::head(problems, 3), collapse = "; ")))
@@ -113,4 +118,4 @@ for (k in seq_along(c("outlays", "realdom", "realdef"))) {
                            p1$body[k, 1], paste(got, collapse = "/"), paste(expect, collapse = "/")))
 }
 
-verdict(TRUE, "table1.csv and table2.csv match the original (deterministic values to 3 decimals, bootstrap values within tolerance); results follow perturbed data")
+verdict(TRUE, "table1.csv and table2.csv match the original (deterministic values to 3 decimals; the unstable log-normal comparisons and the bootstrap values within tolerance); results follow perturbed data")
