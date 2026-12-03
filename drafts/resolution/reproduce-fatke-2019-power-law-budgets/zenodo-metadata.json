@@ -2,7 +2,7 @@
   "metadata": {
     "title": "Reproduce Tables 1-2 of Fatke's power-law note of caution (Political Analysis) from its replication package",
     "upload_type": "software",
-    "description": "A working, pinned-environment re-execution of the R replication script deposited for Fatke's 'How to assess power law behavior using the poweRlaw package... a note of caution' (Political Analysis; doi:10.7910/DVN/8DWAZW). Table 1 reproduces identically, character for character; Table 2 reproduces identically except a small (0.001-0.002), non-significant difference in the log-normal comparison, investigated and shown not to depend on the poweRlaw package version. Produced for the Undone Science project (https://github.com/undonescience/undone-science); see problems/reproduce-fatke-2019-power-law-budgets/SOLUTION.md and CHANGES.md in the release for the full report and every change made.",
+    "description": "A working, pinned-environment re-execution of the R replication script deposited for Fatke's 'How to assess power law behavior using the poweRlaw package... a note of caution' (Political Analysis; doi:10.7910/DVN/8DWAZW). Table 1 reproduces identically, character for character; Table 2 reproduces identically except the log-normal comparison for Outlays and Domestic: that fit does not converge, so its third decimal is not stable between runs; no conclusion changes. Produced for the Undone Science project (https://github.com/undonescience/undone-science); see problems/reproduce-fatke-2019-power-law-budgets/SOLUTION.md and CHANGES.md in the release for the full report and every change made.",
     "creators": [
       { "name": "undonescience" }
     ],

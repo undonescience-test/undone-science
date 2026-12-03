@@ -30,13 +30,12 @@ doi:10.7910/DVN/8DWAZW) run again, offline, in a pinned R 4.4.2 environment.
 
 Table 1 reproduces identically, character for character, including the
 bootstrap standard errors and p values from parallel simulations. Table 2
-reproduces identically except a small (0.001–0.002), non-significant
-difference in the log-normal comparison for Outlays and Domestic, which we
-show does not depend on the poweRlaw package version and is most likely a
-numerics difference elsewhere in the R stack. Every change made to the
+reproduces identically except the log-normal comparison for Outlays and
+Domestic. That fit does not converge, so the third decimal of those values is
+not stable from one run to another; no conclusion changes. Every change made to the
 script is documented, with its reason, in `CHANGES.md`.
 
-We would welcome the author's view on the log-normal discrepancy and on
+We would welcome the author's view on the log-normal fit and on
 whether this confirms the published tables.
 
 Questions or corrections: open an issue on the repository, or write to
