@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://undone.science/schema/problem.schema.json",
+  "$id": "https://undonescience.github.io/schema/problem.schema.json",
   "title": "Undone Science problem",
   "description": "Structure of problems/<id>/problem.yaml and proposals/<id>/problem.yaml. Rules that depend on governance parameters (enabled contract types, allowed data licences, limits) are checked by tools/validate_problem.py, not here.",
   "type": "object",

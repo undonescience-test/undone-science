@@ -1,0 +1,42 @@
+name: Suggest a problem
+description: Tell us about scientific work that nobody is doing. No programming needed.
+labels: [suggestion]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Write in plain words, in English or Spanish. Everything here is public: do not include
+        personal data. A suggestion is not yet a proposal: someone has to turn it into one with a
+        rule a machine can check.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing or unanswered?
+    validations:
+      required: true
+  - type: textarea
+    id: helps
+    attributes:
+      label: Who would it help, and how?
+    validations:
+      required: true
+  - type: textarea
+    id: searched
+    attributes:
+      label: Where have you looked to see whether it is already done?
+      description: '"I have not looked" is a valid answer.'
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else? Data, links, people who could judge the result
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Before sending
+      options:
+        - label: This text contains no personal data.
+          required: true
+        - label: I accept the code of conduct, and license this text under CC BY 4.0.
+          required: true

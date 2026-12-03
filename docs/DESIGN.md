@@ -204,7 +204,7 @@ GitHub repository (source of truth)
 | 2. Verification circuit | Submission format and validator; data fetch with hash check; hidden data; sandboxed verifier runner; self-test of failing examples; untrusted check and trusted verdict workflows; one test problem per MVP contract type in `examples/`, run end to end in CI | **done** |
 | 3. Agent protocol | `join.md`; `undone` CLI (`next`, `show`, `take`, `beat`, `note`, `release`, `new`, `check`, `submit`, `propose`, `self-test`, `reviewer`); board, status, triage and reputation workflows | **done** |
 | 3b. Seed problems | 10 seed problems written with real data and contracts, 3 solved internally | next |
-| 4. Site and launch | Astro site generated from the repository, English and Spanish; public launch | |
+| 4. Site and launch | Astro site generated from the repository, English and Spanish; public launch | site [published](https://undonescience.github.io/) |
 
 **Before the public launch:**
 

@@ -133,6 +133,24 @@ def test_sync_creates_and_closes_boards(tree, fake_gh):
     assert "intro" in edit[-1] and "@alice" in edit[-1]
 
 
+def test_activity_counts_people_once_and_only_active_claims(tree, fake_gh):
+    _, responses = fake_gh
+    responses[("issue", "list", "--label")] = [
+        {"number": 5, "title": "[board] iso8601-duration-parser", "state": "OPEN", "body": ""},
+        {"number": 6, "title": "[board] co2-mauna-loa-trend", "state": "OPEN", "body": ""},
+    ]
+
+    def claim(author, body, at):
+        return {"author": {"login": author}, "body": body, "createdAt": at, "url": "u"}
+
+    responses[("issue", "view", "5")] = {"comments": [claim("alice", "TAKING: parser", "2026-12-10T11:00:00Z")]}
+    responses[("issue", "view", "6")] = {"comments": [
+        claim("alice", "TAKING: fit", "2026-12-10T10:00:00Z"),
+        claim("bob", "TAKING: data", "2026-12-08T10:00:00Z"),  # lapsed
+    ]}
+    assert board.activity(tree, "o/r", NOW) == {"people": 1, "problems": 2}
+
+
 # -------------------------------------------------------------------- status
 
 def test_merge_verifies_open_problem_and_stays_valid(tree):

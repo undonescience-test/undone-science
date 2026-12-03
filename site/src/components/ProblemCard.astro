@@ -1,0 +1,29 @@
+---
+import { dictionary, href, localised, type Locale } from '../i18n';
+import type { Problem } from '../lib/repo';
+
+interface Props {
+  problem: Problem;
+  locale: Locale;
+  heading?: 'h2' | 'h3';
+}
+
+const { problem, locale, heading: Heading = 'h2' } = Astro.props;
+const t = dictionary(locale);
+const text = localised(problem, locale);
+---
+
+<article class="card">
+  <p class="meta">
+    <span class={`badge ${problem.status}`}>{t.status[problem.status]}</span>
+    <span>{t.contract[problem.contract.type]}</span>
+    <span>{t.card.difficulty}: {problem.difficulty ? `${problem.difficulty}/10` : t.card.unrated}</span>
+  </p>
+  <Heading>
+    <a href={href(locale, `problems/${problem.id}/`)} lang={text.lang}>{text.title}</a>
+  </Heading>
+  <p class="excerpt" lang={text.lang}>{text.summary ?? problem.why_it_matters.impact}</p>
+  <ul class="tags" lang="en">
+    {problem.tags.map((tag) => <li>{tag}</li>)}
+  </ul>
+</article>

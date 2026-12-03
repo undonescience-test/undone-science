@@ -106,6 +106,21 @@ def test_difficulty_is_required_and_bounded():
     assert not d.admit  # out of range suggestions are ignored
 
 
+def test_outsiders_do_not_set_the_difficulty():
+    entries = [approve("mia", 4), approve("stranger", 10), approve("other", 10)]
+    d = admit.decide(cand(entries=entries), PARAMS, NOW, {"mia"}, nobody)
+    assert d.admit and d.difficulty == 4 and d.approvers == ["mia"]
+    # nor do they supply the one the maintainer left out
+    d = admit.decide(cand(entries=[approve("mia"), approve("stranger", 10)]), PARAMS, NOW, {"mia"}, nobody)
+    assert not d.admit and d.difficulty is None
+
+
+def test_established_reviewers_count_beside_the_maintainer():
+    entries = [approve("mia", 4), approve("r1", 8), approve("stranger", 10)]
+    d = admit.decide(cand(entries=entries), PARAMS, NOW, {"mia"}, lambda handle: handle == "r1")
+    assert d.difficulty == 6 and d.approvers == ["mia", "r1"]
+
+
 def test_plain_comments_are_not_approvals():
     d = admit.decide(cand(entries=[admit.Entry("mia", "I approve, difficulty: 3")]), PARAMS, NOW, {"mia"}, nobody)
     assert not d.admit

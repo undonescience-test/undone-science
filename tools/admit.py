@@ -26,6 +26,9 @@ reviewers"): a maintainer's own proposal pull request that cannot be approved
 the normal way may be admitted on their own approval, under stricter
 conditions, until there are enough established reviewers.
 
+An "APPROVE:" from anyone who is neither a maintainer nor an established
+reviewer is ignored altogether.
+
 Admission: the proposal pull request, if any, is merged; then a pull request
 moves proposals/<id>/ to problems/<id>/ with status open and the difficulty,
 and auto-merges once its checks pass. People decide (approvals, objections,
@@ -150,11 +153,15 @@ def decide(c: Candidate, params: dict, now: dt.datetime, maintainers: set[str], 
         if own and not (seed and e.author.lower() in maintainers_l):
             continue
         eligible.append(e)
+    # Anyone can write "APPROVE:". Only a maintainer or an established reviewer is an approver,
+    # and only their suggestions set the difficulty (GOVERNANCE.md, "Roles").
+    reviewers = {a for a in {e.author for e in eligible} if is_reviewer(a)}
+    eligible = [e for e in eligible if e.author in reviewers or e.author.lower() in maintainers_l]
     approvers = sorted({e.author for e in eligible}, key=str.lower)
 
     phase = params["governance"]["phase"]
     needed = adm["subproblem_min_approvals"] if c.parent else adm["min_approvals"]
-    reviewer_approvals = [a for a in approvers if is_reviewer(a)]
+    reviewer_approvals = [a for a in approvers if a in reviewers]
     by_maintainer = any(a.lower() in maintainers_l for a in approvers)
     approved = (phase == 0 and by_maintainer) or len(reviewer_approvals) >= needed
 

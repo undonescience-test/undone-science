@@ -4,3 +4,9 @@ __pycache__/
 .venv/
 .env
 .claude/settings.local.json
+
+# site/
+node_modules/
+dist/
+.astro/
+site/activity.json

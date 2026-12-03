@@ -1,0 +1,158 @@
+---
+// The list is complete without JavaScript; the script below adds searching,
+// filtering and sorting, and keeps the choice in the address so it can be shared.
+import ProblemCard from './ProblemCard.astro';
+import { dictionary, localised, type Locale } from '../i18n';
+import type { Problem } from '../lib/repo';
+
+interface Props {
+  problems: Problem[];
+  locale: Locale;
+}
+
+const { problems, locale } = Astro.props;
+const t = dictionary(locale);
+const f = t.problems.filters;
+const unique = <T,>(values: T[]) => [...new Set(values)];
+const statuses = unique(problems.map((p) => p.status));
+const contracts = unique(problems.map((p) => p.contract.type));
+const tags = unique(problems.flatMap((p) => p.tags)).sort((a, b) => a.localeCompare(b));
+
+/** Everything the search box looks at, in both the original and the reader's language. */
+const haystack = (p: Problem) => {
+  const text = localised(p, locale);
+  return [text.title, text.summary, p.title, p.statement, p.why_it_matters.impact, p.id, ...p.tags]
+    .filter(Boolean)
+    .join(' ');
+};
+---
+
+<form class="filters" role="search" aria-label={f.label} hidden>
+  <label class="search">
+    <span>{f.search}</span>
+    <input type="search" name="q" autocomplete="off" />
+  </label>
+  <label>
+    <span>{f.status}</span>
+    <select name="status">
+      <option value="">{f.all}</option>
+      {statuses.map((s) => <option value={s}>{t.status[s]}</option>)}
+    </select>
+  </label>
+  <label>
+    <span>{f.tag}</span>
+    <select name="tag">
+      <option value="">{f.all}</option>
+      {tags.map((tag) => <option value={tag} lang="en">{tag}</option>)}
+    </select>
+  </label>
+  <label>
+    <span>{f.contract}</span>
+    <select name="contract">
+      <option value="">{f.all}</option>
+      {contracts.map((c) => <option value={c}>{t.contract[c]}</option>)}
+    </select>
+  </label>
+  <label>
+    <span>{f.sort}</span>
+    <select name="sort">
+      <option value="">{f.sortStatus}</option>
+      <option value="newest">{f.sortNewest}</option>
+      <option value="oldest">{f.sortOldest}</option>
+      <option value="title">{f.sortTitle}</option>
+      <option value="difficulty">{f.sortDifficulty}</option>
+    </select>
+  </label>
+  <div class="summary">
+    <p role="status" data-count data-template={f.count}></p>
+    <button type="reset" class="button" hidden>{f.clear}</button>
+  </div>
+</form>
+
+<p class="no-results" hidden>{f.none}</p>
+
+<ul class="cards problem-list">
+  {problems.map((p, index) => (
+    <li
+      data-index={index}
+      data-search={haystack(p)}
+      data-title={localised(p, locale).title}
+      data-created={new Date(p.created).toISOString()}
+      data-difficulty={p.difficulty ?? 0}
+      data-status={p.status}
+      data-contract={p.contract.type}
+      data-tags={p.tags.join(' ')}
+    >
+      <ProblemCard problem={p} locale={locale} />
+    </li>
+  ))}
+</ul>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('form.filters');
+  const list = document.querySelector<HTMLUListElement>('.problem-list');
+  if (form && list) {
+    const items = [...list.querySelectorAll<HTMLLIElement>(':scope > li')];
+    const count = form.querySelector<HTMLElement>('[data-count]')!;
+    const clear = form.querySelector<HTMLButtonElement>('button[type="reset"]')!;
+    const none = document.querySelector<HTMLElement>('.no-results')!;
+    const names = ['q', 'status', 'tag', 'contract', 'sort'] as const;
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+
+    // Ignore case and accents: "indice" finds "Índice".
+    const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+    const searchable = new Map(items.map((li) => [li, fold(li.dataset.search ?? '')]));
+
+    type Compare = (a: HTMLLIElement, b: HTMLLIElement) => number;
+    const byIndex: Compare = (a, b) => Number(a.dataset.index) - Number(b.dataset.index);
+    const orders: Record<string, Compare> = {
+      newest: (a, b) => b.dataset.created!.localeCompare(a.dataset.created!),
+      oldest: (a, b) => a.dataset.created!.localeCompare(b.dataset.created!),
+      title: (a, b) => a.dataset.title!.localeCompare(b.dataset.title!, document.documentElement.lang),
+      difficulty: (a, b) => Number(b.dataset.difficulty) - Number(a.dataset.difficulty),
+    };
+
+    function apply() {
+      const value = Object.fromEntries(names.map((n) => [n, field(n).value.trim()]));
+      const words = fold(value.q).split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const li of items) {
+        const match =
+          words.every((w) => searchable.get(li)!.includes(w)) &&
+          (!value.status || li.dataset.status === value.status) &&
+          (!value.contract || li.dataset.contract === value.contract) &&
+          (!value.tag || li.dataset.tags!.split(' ').includes(value.tag));
+        li.hidden = !match;
+        if (match) shown++;
+      }
+      const compare = orders[value.sort] ?? byIndex;
+      list!.append(...[...items].sort((a, b) => compare(a, b) || byIndex(a, b)));
+      count.textContent = count.dataset.template!.replace('{shown}', String(shown)).replace('{total}', String(items.length));
+      none.hidden = shown > 0;
+      clear.hidden = !names.some((n) => value[n]);
+
+      const url = new URL(location.href);
+      for (const n of names) value[n] ? url.searchParams.set(n, value[n]) : url.searchParams.delete(n);
+      history.replaceState(null, '', url);
+    }
+
+    const initial = new URLSearchParams(location.search);
+    for (const n of names) {
+      const control = field(n);
+      const wanted = initial.get(n) ?? '';
+      // An unknown value in a shared link is ignored rather than selected.
+      if (control instanceof HTMLInputElement || [...control.options].some((o) => o.value === wanted)) {
+        control.value = wanted;
+      }
+    }
+    form.addEventListener('input', apply);
+    form.addEventListener('submit', (event) => event.preventDefault());
+    // The reset event fires before the fields are cleared.
+    form.addEventListener('reset', () => setTimeout(() => {
+      apply();
+      field('q').focus();
+    }));
+    form.hidden = false;
+    apply();
+  }
+</script>

@@ -1,0 +1,135 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { dictionary, href, langParam, LOCALES, localeOf, localised } from '../../../i18n';
+import { participate } from '../../../i18n/participate';
+import { allProblems, discussionUrl, REPO_URL, safeUrl, treeUrl, type Problem } from '../../../lib/repo';
+
+export function getStaticPaths() {
+  return allProblems().flatMap((problem) =>
+    LOCALES.map((l) => ({ params: { lang: langParam(l), id: problem.id }, props: { problem } })),
+  );
+}
+
+const { problem } = Astro.props as { problem: Problem };
+const locale = localeOf(Astro.params.lang);
+const t = dictionary(locale);
+const text = localised(problem, locale);
+const date = (value: string | Date) =>
+  new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(value));
+const v = problem.verification;
+---
+
+<Base
+  locale={locale}
+  path={`problems/${problem.id}/`}
+  title={text.title}
+  description={text.summary ?? problem.why_it_matters.impact.slice(0, 160)}
+  section="problems"
+>
+  <article class="wrap page">
+    <p><a href={href(locale, 'problems/')}>← {t.problem.back}</a></p>
+    <p class="meta">
+      <span class={`badge ${problem.status}`}>{t.status[problem.status]}</span>
+      <span>{t.statusHelp[problem.status]}</span>
+    </p>
+    <h1 lang={text.lang}>{text.title}</h1>
+    {text.summary && <p class="lead">{text.summary}</p>}
+    {t.problem.canonical && <p class="notice">{t.problem.canonical}</p>}
+
+    <div class="detail">
+      <div class="prose">
+        <h2>{t.problem.statement}</h2>
+        <p lang="en">{problem.statement}</p>
+
+        <h2>{t.problem.acceptance}</h2>
+        <p lang="en" class="rule">{problem.contract.acceptance}</p>
+
+        <h2>{t.problem.matters}</h2>
+        <p lang="en">{problem.why_it_matters.impact}</p>
+
+        <h3>{t.problem.beneficiaries}</h3>
+        <ul lang="en">
+          {problem.why_it_matters.beneficiaries.map((b) => (
+            <li>
+              {safeUrl(b.public_channel) ? <a href={safeUrl(b.public_channel)} rel="nofollow"><strong>{b.name}</strong></a> : <strong>{b.name}</strong>}
+              : {b.how_it_helps}
+            </li>
+          ))}
+        </ul>
+
+        <h2>{t.problem.prior}</h2>
+        <p lang="en">{problem.prior_art.summary}</p>
+        <ul class="urls">
+          {(problem.prior_art.links ?? []).filter((u) => safeUrl(u)).map((u) => <li><a href={u} rel="nofollow">{u}</a></li>)}
+        </ul>
+
+        <h2>{t.problem.data}</h2>
+        {problem.data.length === 0 ? (
+          <p>{t.problem.noData}</p>
+        ) : (
+          <ul lang="en">
+            {problem.data.map((d) => (
+              <li>
+                {safeUrl(d.url) ? <a href={safeUrl(d.url)} rel="nofollow">{d.name}</a> : d.name} ({d.license})
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <aside class="panel facts" aria-labelledby="facts-title">
+        <h2 id="facts-title">{t.problem.facts}</h2>
+        <p class="actions">
+          {problem.status === 'proposed' && (
+            <a class="button primary" href={href(locale, `problems/${problem.id}/review/`)}>{participate(locale).review.button}</a>
+          )}
+          <a class:list={['button', { primary: problem.status !== 'proposed' }]} href={discussionUrl(problem)}>
+            {problem.status === 'proposed' ? t.problem.discussProposed : t.problem.discussBoard}
+          </a>
+          <a class="button" href={treeUrl(problem.dir)}>{t.problem.files}</a>
+        </p>
+        <dl>
+          <dt>{t.problem.contractType}</dt>
+          <dd>{t.contract[problem.contract.type]}. {t.contractHelp[problem.contract.type]}</dd>
+          <dt>{t.card.difficulty}</dt>
+          <dd>{problem.difficulty ? `${problem.difficulty}/10` : t.card.unrated}</dd>
+          {problem.compute.estimate && (
+            <>
+              <dt>{t.problem.compute}</dt>
+              <dd lang="en">{problem.compute.estimate}</dd>
+            </>
+          )}
+          {problem.parent && (
+            <>
+              <dt>{t.problem.parent}</dt>
+              <dd><a href={href(locale, `problems/${problem.parent}/`)}>{problem.parent}</a></dd>
+            </>
+          )}
+          <dt>{t.problem.proposer}</dt>
+          <dd><a href={`https://github.com/${encodeURIComponent(problem.proposer)}`}>{problem.proposer}</a></dd>
+          <dt>{t.problem.created}</dt>
+          <dd>{date(problem.created)}</dd>
+          <dt>{t.problem.tags}</dt>
+          <dd lang="en">{problem.tags.join(', ')}</dd>
+          {v && (
+            <>
+              <dt>{t.problem.solution}</dt>
+              <dd><a href={treeUrl(v.solution)}>{date(v.date)}</a></dd>
+              <dt>{t.problem.pullRequest}</dt>
+              <dd><a href={`${REPO_URL}/pull/${v.pull_request}`}>#{v.pull_request}</a></dd>
+              {v.doi && (
+                <>
+                  <dt>{t.problem.doi}</dt>
+                  <dd><a href={`https://doi.org/${v.doi}`}>{v.doi}</a></dd>
+                </>
+              )}
+            </>
+          )}
+        </dl>
+        {problem.status === 'verified' && (
+          <p><a href={`${REPO_URL}/issues/new?title=${encodeURIComponent(`CHALLENGE: ${problem.id}`)}`}>{t.problem.challenge}</a></p>
+        )}
+      </aside>
+    </div>
+  </article>
+</Base>

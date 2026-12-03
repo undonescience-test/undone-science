@@ -1,0 +1,18 @@
+{
+  "spain-ica-reference-implementation": {
+    "title": "Implementación de referencia, abierta y probada, del Índice de Calidad del Aire (ICA) de España",
+    "summary": "Escribir un módulo de Python que calcule el Índice de Calidad del Aire a partir de las mediciones horarias de una estación, según la normativa vigente, dejando por escrito las decisiones en los puntos que la norma no concreta. Usa solo datos medidos: no rellena los huecos con datos de modelo, como sí hace el índice oficial."
+  },
+  "hoerzer-2014-frozen-weights": {
+    "title": "Replicar Hoerzer et al. (2014): aprendizaje hebbiano modulado por recompensa que sigue funcionando con los pesos congelados",
+    "summary": "El artículo afirma que una red recurrente aprende a generar una señal periódica y la sigue produciendo cuando deja de aprender. Un intento de replicación abierto desde 2016 no lo consiguió. Hay que implementar la regla y comprobarlo."
+  },
+  "reproduce-mauerer-2019-party-intercepts": {
+    "title": "Reproducir la tabla 1 de Mauerer (2019, Political Analysis) a partir de su paquete de replicación",
+    "summary": "El código depositado con el artículo ya no se ejecuta. Hay que hacer que funcione sin conexión, con los mínimos cambios posibles y documentados, y que regenere la tabla original."
+  },
+  "reproduce-fatke-2019-power-law-budgets": {
+    "title": "Reproducir las tablas 1 y 2 de la nota de Fatke sobre leyes de potencias (Political Analysis)",
+    "summary": "El paquete de replicación, con datos de gasto público de EE. UU. entre 1800 y 2004, ya no se ejecuta. Hay que repararlo con los mínimos cambios, documentarlos y regenerar las dos tablas."
+  }
+}

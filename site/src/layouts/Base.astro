@@ -1,0 +1,95 @@
+---
+import '@fontsource-variable/newsreader/wght.css';
+import '@fontsource-variable/source-sans-3/wght.css';
+import '../styles/global.css';
+import { dictionary, href, LOCALES, type Locale } from '../i18n';
+import { fileUrl, REPO_URL } from '../lib/repo';
+
+interface Props {
+  locale: Locale;
+  /** Site path of this page without locale or leading slash, e.g. "problems/". */
+  path: string;
+  title?: string;
+  description?: string;
+  section?: 'problems' | 'how' | 'join';
+  /** False for pages without a counterpart in the other language (404). */
+  alternates?: boolean;
+}
+
+const { locale, path, title, description, section, alternates = true } = Astro.props;
+const t = dictionary(locale);
+const other: Locale = locale === 'en' ? 'es' : 'en';
+const asset = (file: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${file}`;
+const fullTitle = title ? `${title} · ${t.meta.siteName}` : t.meta.siteName;
+const abs = (l: Locale) => new URL(href(l, path), Astro.site).href;
+const nav = [
+  { key: 'problems', path: 'problems/', label: t.nav.problems },
+  { key: 'how', path: 'how-it-works/', label: t.nav.how },
+  { key: 'join', path: 'join/', label: t.nav.join },
+] as const;
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description ?? t.meta.description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description ?? t.meta.description} />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href={asset('favicon.png')} type="image/png" sizes="64x64" />
+    <link rel="apple-touch-icon" href={asset('apple-touch-icon.png')} />
+    {!alternates && <meta name="robots" content="noindex" />}
+    {alternates && (
+      <>
+        <link rel="canonical" href={abs(locale)} />
+        {LOCALES.map((l) => <link rel="alternate" hreflang={l} href={abs(l)} />)}
+        <link rel="alternate" hreflang="x-default" href={abs('en')} />
+      </>
+    )}
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.nav.skip}</a>
+    <header class="site-header">
+      <div class="wrap bar">
+        <a class="brand" href={href(locale)} aria-label={t.nav.home}>
+          <picture>
+            <source srcset={asset('logo-dark.webp')} media="(prefers-color-scheme: dark)" />
+            <img src={asset('logo.webp')} alt={t.meta.siteName} width="127" height="48" />
+          </picture>
+        </a>
+        <nav aria-label={t.nav.label}>
+          <ul>
+            {nav.map((item) => (
+              <li>
+                <a href={href(locale, item.path)} aria-current={section === item.key ? 'page' : undefined}>{item.label}</a>
+              </li>
+            ))}
+            <li><a href={REPO_URL}>{t.nav.repository}</a></li>
+            <li>
+              <a class="lang" href={href(other, alternates ? path : '')} hreflang={t.nav.languageCode} lang={t.nav.languageCode}>{t.nav.language}</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <ul class="links">
+          <li><a href={fileUrl('CODE_OF_CONDUCT.md')}>{t.footer.conduct}</a></li>
+          <li><a href={`${REPO_URL}/security/advisories/new`}>{t.footer.security}</a></li>
+          <li><a href="mailto:undonescience@proton.me">{t.footer.contact}</a></li>
+        </ul>
+        <p>{t.footer.licences} {t.footer.privacy}</p>
+        <p>{t.footer.inspired}</p>
+      </div>
+    </footer>
+  </body>
+</html>

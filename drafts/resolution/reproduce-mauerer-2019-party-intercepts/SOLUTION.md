@@ -13,8 +13,8 @@ large-scale re-execution study of Trisovic et al. (2022, *Scientific Data*).
 The repaired script now runs offline in a pinned R 4.4.2 environment and
 reproduces all 50 values of Table 1, plus its footer (N, log-likelihood, AIC,
 BIC), with a largest relative difference from the deposited `Table1.txt` of
-**1.7 × 10⁻¹⁴**. Eleven years of R package evolution later, the published
-table holds exactly, once the problem below is fixed.
+**1.7 × 10⁻¹⁴**. About seven years of R package evolution later, the
+published table holds exactly, once the problem below is fixed.
 
 ## Method
 
