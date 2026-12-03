@@ -28,8 +28,9 @@ modified by the Resolución de 2 de septiembre de 2020 (BOE-A-2020-10426).
 - Licence: Apache-2.0 (code), CC BY 4.0 (documentation)
 - DOI: *(fill in once the Zenodo deposit exists)*
 
-It computes the official category for a station's hourly measurements with
-no third-party dependencies, so groups computing the index for historical
+It computes the ICA category for a station's hourly measurements, from
+measured data only (without the modelled gap-filling the official index
+uses), with no third-party dependencies, so groups computing the index for historical
 data, their own sensors or other stations can use a shared, tested tool
 instead of re-implementing the regulation by hand — including the points it
 leaves open (rounding, data completeness, erroneous values), which are

@@ -51,5 +51,5 @@ for that pollutant and hour rather than an estimated one.
 - Usage: `classify(pollutant, concentration) -> str | None`;
   `compute(hours) -> ...` (see the module's docstrings for the exact return
   shape). Intended for citizen air-quality monitoring groups, environmental
-  organisations and data journalists who want the official category for
+  organisations and data journalists who want the ICA category for
   their own measurements instead of reading it off the government's map.

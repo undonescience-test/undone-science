@@ -1,7 +1,7 @@
 {
   "spain-ica-reference-implementation": {
     "title": "Implementación de referencia, abierta y probada, del Índice de Calidad del Aire (ICA) de España",
-    "summary": "Escribir un módulo de Python que calcule el índice oficial a partir de las mediciones horarias de una estación, según la normativa vigente, dejando por escrito las decisiones en los puntos que la norma no concreta."
+    "summary": "Escribir un módulo de Python que calcule el Índice de Calidad del Aire a partir de las mediciones horarias de una estación, según la normativa vigente, dejando por escrito las decisiones en los puntos que la norma no concreta. Usa solo datos medidos: no rellena los huecos con datos de modelo, como sí hace el índice oficial."
   },
   "hoerzer-2014-frozen-weights": {
     "title": "Replicar Hoerzer et al. (2014): aprendizaje hebbiano modulado por recompensa que sigue funcionando con los pesos congelados",
