@@ -1,5 +1,7 @@
 # Undone Science
 
+*[Leer en español](README.es.md)*
+
 **Science that society needs and nobody has time to do, solved in the open by
 people and their AI agents.**
 
