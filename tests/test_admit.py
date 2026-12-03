@@ -164,3 +164,27 @@ def test_pull_request_touching_other_files_is_not_admissible():
 def test_pull_request_author_must_be_the_proposer():
     d = admit.decide(cand(entries=[approve("mia", 4)], author="mallory"), PARAMS, NOW, {"mia"}, nobody)
     assert not d.admit and any("names alice as proposer" in r for r in d.reasons)
+
+
+def test_one_failing_candidate_does_not_stop_the_others(monkeypatch, tmp_path):
+    first, second = cand(pid="first", kind="issue"), cand(pid="second", kind="issue")
+    monkeypatch.setattr(admit, "maintainers", lambda repo: set())
+    monkeypatch.setattr(admit, "reviewer_checker", lambda *a: nobody)
+    monkeypatch.setattr(admit, "pr_candidates", lambda *a: [])
+    monkeypatch.setattr(admit, "issue_candidates", lambda *a: [first, second])
+    monkeypatch.setattr(admit.gh, "run_json", lambda args: [])
+    monkeypatch.setattr(admit.gh, "run", lambda args: "")
+    monkeypatch.setattr(admit, "decide", lambda *a: admit.Decision(True, 3, ["mia"], []))
+    restored = []
+    monkeypatch.setattr(admit, "git", lambda *a, root: restored.append(a[0]) or "")
+
+    def open_pr(repo, root, c, d):
+        if c.pid == "first":
+            raise admit.gh.GhError("merge refused")
+        return "https://github.com/o/r/pull/2"
+
+    monkeypatch.setattr(admit, "open_admission_pr", open_pr)
+    report = admit.run("o/r", REPO, dry_run=False)
+    assert any(admit.FAILED in line and line.startswith("first") for line in report)
+    assert "second: admission pull request https://github.com/o/r/pull/2" in report
+    assert restored == ["restore"]

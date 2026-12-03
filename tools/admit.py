@@ -281,6 +281,9 @@ def open_admission_pr(repo: str, root: Path, c: Candidate, d: Decision) -> str:
     return url
 
 
+FAILED = "admission failed:"
+
+
 def run(repo: str, root: Path, dry_run: bool) -> list[str]:
     params = load_params(root)
     now = dt.datetime.now(dt.timezone.utc)
@@ -298,29 +301,35 @@ def run(repo: str, root: Path, dry_run: bool) -> list[str]:
         candidates.remove(c)
 
     for c in candidates:
-        if gh.run_json(["pr", "list", "--repo", repo, "--head", f"admit/{c.pid}", "--state", "open", "--json", "number"]):
-            report.append(f"{c.pid}: admission pull request already open")
-            continue
-        d = decide(c, params, now, mtn, is_reviewer)
-        if not d.admit:
-            report.append(f"{c.pid} (#{c.number}): not yet: " + "; ".join(d.reasons))
-            if (not dry_run and any("difficulty" in r for r in d.reasons) and len(d.reasons) == 1
-                    and not any(NO_DIFFICULTY_MARK in e.body for e in c.entries)):
-                gh.run(["issue", "comment", str(c.number), "--repo", repo, "--body",
-                        f"{NO_DIFFICULTY_MARK}All admission conditions are met except one: no approval suggests a "
-                        "difficulty. An approving reviewer, please add a comment with `difficulty: N` (1-10)."])
-            continue
-        report.append(f"{c.pid} (#{c.number}): admissible, difficulty {d.difficulty}, approved by {', '.join(d.approvers)}")
-        if dry_run:
-            continue
-        if c.kind == "pr":
-            # Pinned to the commit that was read and approved: refused if the pull request changed since.
-            gh.run(["pr", "merge", str(c.number), "--repo", repo, "--merge", "--match-head-commit", c.head])
-        url = open_admission_pr(repo, root, c, d)
-        gh.run(["issue", "comment", str(c.number), "--repo", repo, "--body",
-                f"Admission conditions met (approved by {', '.join('@' + a for a in d.approvers)}; difficulty "
-                f"{d.difficulty}). Admission pull request: {url}"])
-        report.append(f"{c.pid}: admission pull request {url}")
+        try:
+            if gh.run_json(["pr", "list", "--repo", repo, "--head", f"admit/{c.pid}", "--state", "open", "--json", "number"]):
+                report.append(f"{c.pid}: admission pull request already open")
+                continue
+            d = decide(c, params, now, mtn, is_reviewer)
+            if not d.admit:
+                report.append(f"{c.pid} (#{c.number}): not yet: " + "; ".join(d.reasons))
+                if (not dry_run and any("difficulty" in r for r in d.reasons) and len(d.reasons) == 1
+                        and not any(NO_DIFFICULTY_MARK in e.body for e in c.entries)):
+                    gh.run(["issue", "comment", str(c.number), "--repo", repo, "--body",
+                            f"{NO_DIFFICULTY_MARK}All admission conditions are met except one: no approval suggests a "
+                            "difficulty. An approving reviewer, please add a comment with `difficulty: N` (1-10)."])
+                continue
+            report.append(f"{c.pid} (#{c.number}): admissible, difficulty {d.difficulty}, approved by {', '.join(d.approvers)}")
+            if dry_run:
+                continue
+            if c.kind == "pr":
+                # Pinned to the commit that was read and approved: refused if the pull request changed since.
+                gh.run(["pr", "merge", str(c.number), "--repo", repo, "--merge", "--match-head-commit", c.head])
+            url = open_admission_pr(repo, root, c, d)
+            gh.run(["issue", "comment", str(c.number), "--repo", repo, "--body",
+                    f"Admission conditions met (approved by {', '.join('@' + a for a in d.approvers)}; difficulty "
+                    f"{d.difficulty}). Admission pull request: {url}"])
+            report.append(f"{c.pid}: admission pull request {url}")
+        except Exception as exc:  # one candidate must not keep the others waiting
+            report.append(f"{c.pid} (#{c.number}): {FAILED} {exc}")
+            if not dry_run:
+                # Half-made changes must not reach the next candidate's commit.
+                git("restore", "--source=HEAD", "--staged", "--worktree", "proposals", "problems", root=root)
     return report
 
 
@@ -333,9 +342,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     utf8_output()
     repo = args.repo or load_params(REPO_ROOT)["project"]["repository"]
-    for line in run(repo, REPO_ROOT, args.dry_run):
+    report = run(repo, REPO_ROOT, args.dry_run)
+    for line in report:
         print(line)
-    return 0
+    return 1 if any(FAILED in line for line in report) else 0
 
 
 if __name__ == "__main__":
