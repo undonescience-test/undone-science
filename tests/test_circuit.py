@@ -278,3 +278,15 @@ def test_find_pr_refuses_unknown_ambiguous_and_malformed(monkeypatch):
         ci.find_pr("o/r", sha)
     with pytest.raises(ValueError):
         ci.find_pr("o/r", "not-a-sha; echo pwned")
+
+
+def test_find_pr_ignores_the_same_commit_offered_from_another_repository(monkeypatch):
+    import ci
+    import gh
+    sha = "a" * 40
+    mine, copy_ = _pr(1, sha), _pr(2, sha)
+    mine["head"]["repo"], copy_["head"]["repo"] = {"id": 11}, {"id": 22}
+    gone = _pr(3, sha)
+    gone["head"]["repo"] = None  # a deleted fork
+    monkeypatch.setattr(gh, "run_json", lambda args: [[mine, copy_, gone]])
+    assert ci.find_pr("o/r", sha, 11)["number"] == 1
