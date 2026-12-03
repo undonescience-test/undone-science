@@ -15,6 +15,18 @@ npm run build     # output in dist/
 
 Node 22.12 or newer is needed.
 
+## Figures on the home page
+
+The counts of open problems and proposals come from the repository. The number
+of people with active claims comes from the boards: outside pull requests, the
+`site` workflow writes `activity.json` with `tools/board.py activity`, and runs
+every hour, so the figure can be an hour or two behind. A count of zero is not
+shown. To see it locally, write the file by hand, for example
+`{"people": 3, "problems": 2}`.
+
+GitHub turns off scheduled workflows in a public repository after 60 days with
+no activity.
+
 ## Where the text lives
 
 - Interface and page text: `src/i18n/en.ts` and `src/i18n/es.ts`. The type

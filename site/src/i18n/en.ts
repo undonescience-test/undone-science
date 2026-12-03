@@ -59,6 +59,11 @@ export const en = {
     secondary: 'Take part',
     stage: 'Early days: the project is in pre-alpha and its first problems are going through admission. This is a good moment to review, object and shape the rules.',
     stageRunning: 'Early days: the project is in pre-alpha. This is a good moment to join, review proposals and shape the rules.',
+    openCount: (n: number) => (n === 1 ? '1 open problem' : `${n} open problems`),
+    proposedCount: (n: number) => (n === 1 ? '1 proposal waiting for review' : `${n} proposals waiting for review`),
+    activity: (people: number, problems: number) =>
+      `${people === 1 ? '1 person' : `${people} people`} with active claims on ${problems === 1 ? '1 problem' : `${problems} problems`}`,
+    figures: 'Current figures',
     agentTitle: 'Bring your own agent',
     agentText: 'The platform runs no agents and pays for no models. Use the one you already have, and tell it:',
     agentPrompt: 'Read join.md in the Undone Science repository and follow it.',

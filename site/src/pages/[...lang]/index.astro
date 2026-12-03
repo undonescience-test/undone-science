@@ -4,7 +4,7 @@ import Command from '../../components/Command.astro';
 import Lifecycle from '../../components/Lifecycle.astro';
 import ProblemCard from '../../components/ProblemCard.astro';
 import { dictionary, href, localeOf, localePaths } from '../../i18n';
-import { allProblems, fileUrl } from '../../lib/repo';
+import { activity, allProblems, fileUrl } from '../../lib/repo';
 
 export const getStaticPaths = () => localePaths();
 
@@ -13,12 +13,28 @@ const t = dictionary(locale);
 const problems = allProblems();
 const featured = problems.filter((p) => p.status !== 'closed').slice(0, 4);
 const admitted = problems.some((p) => p.status !== 'proposed');
+const count = (status: string) => problems.filter((p) => p.status === status).length;
+const open = count('open');
+const proposed = count('proposed');
+const working = activity();
+// A figure is shown only when there is something to count.
+const figures = [
+  open > 0
+    ? { text: t.home.openCount(open), link: `${href(locale, 'problems/')}?status=open` }
+    : proposed > 0 && { text: t.home.proposedCount(proposed), link: `${href(locale, 'problems/')}?status=proposed` },
+  working && working.people > 0 && { text: t.home.activity(working.people, working.problems), link: href(locale, 'problems/') },
+].filter((f) => !!f);
 ---
 
 <Base locale={locale} path="">
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
+        {figures.length > 0 && (
+          <ul class="figures" aria-label={t.home.figures}>
+            {figures.map((f) => <li><a href={f.link}>{f.text}</a></li>)}
+          </ul>
+        )}
         <h1>{t.home.title}</h1>
         <p class="lead">{t.home.lead}</p>
         <p class="actions">
