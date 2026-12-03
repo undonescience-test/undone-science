@@ -22,6 +22,7 @@ import gh  # noqa: E402
 import limits  # noqa: E402
 import reputation  # noqa: E402
 import status  # noqa: E402
+import suggestions  # noqa: E402
 import undone_cli  # noqa: E402
 import validate_problem  # noqa: E402
 from common import load_params, load_yaml, set_top_level  # noqa: E402
@@ -287,3 +288,25 @@ def test_check_and_propose(tree, monkeypatch, capsys):
     assert undone_cli.main(["propose", "my-new-problem"]) == 0
     doc = load_yaml(tree / "proposals" / "my-new-problem" / "problem.yaml")
     assert doc["id"] == "my-new-problem"
+
+
+# --------------------------------------------------------------- suggestions
+
+def test_only_labelled_suggestions_are_listed(tree, fake_gh):
+    _, responses = fake_gh
+
+    def issue(number, state, *labels):
+        return {"number": number, "title": f"s{number}", "state": state,
+                "labels": [{"name": n} for n in ("suggestion", *labels)]}
+
+    responses[("issue", "list", "--label")] = [
+        issue(1, "OPEN"),                                            # waiting
+        issue(2, "CLOSED"),                                          # closed unread, e.g. spam
+        issue(3, "OPEN", "needs-proposal"),
+        issue(4, "CLOSED", "needs-proposal"),                        # withdrawn
+        issue(5, "CLOSED", "needs-proposal", "turned-into-proposal"),
+        issue(6, "CLOSED", "not-taken"),
+    ]
+    found = suggestions.collect(tree, "o/r")
+    assert found["waiting"] == 1
+    assert [(s["number"], s["state"]) for s in found["listed"]] == [(6, "declined"), (5, "proposed"), (3, "ready")]

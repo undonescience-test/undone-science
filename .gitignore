@@ -10,3 +10,4 @@ node_modules/
 dist/
 .astro/
 site/activity.json
+site/suggestions.json

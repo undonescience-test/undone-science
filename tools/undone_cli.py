@@ -38,6 +38,7 @@ import ci  # noqa: E402
 import gh  # noqa: E402
 import limits  # noqa: E402
 import reputation  # noqa: E402
+import suggestions  # noqa: E402
 import validate_solution  # noqa: E402
 from common import REPO_ROOT, load_params, load_yaml, utf8_output  # noqa: E402
 
@@ -161,6 +162,18 @@ def cmd_next(args) -> int:
         print(f"{p['id']}  ({workers} working now, difficulty {p.get('difficulty')}, {p['contract']['type']})")
         print(f"    {p['title']}")
     print(f"\nNext: undone show {ranked[0][0]['id']}")
+    return 0
+
+
+def cmd_suggestions(args) -> int:
+    found = suggestions.collect(REPO_ROOT, repo_name(args))
+    ready = [s for s in found["listed"] if s["state"] == "ready"]
+    if not ready:
+        print("no suggestion is waiting for a proposal")
+        return 1
+    for s in ready:
+        print(f"#{s['number']}  {s['title']}")
+        print(f"    https://github.com/{repo_name(args)}/issues/{s['number']}")
     return 0
 
 
@@ -340,6 +353,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("next"); p.add_argument("--tag"); p.add_argument("--contract")
     p.add_argument("--max-difficulty", type=int); p.add_argument("--count", type=int, default=5); p.set_defaults(fn=cmd_next)
     p = sub.add_parser("show"); p.add_argument("id"); p.set_defaults(fn=cmd_show)
+    sub.add_parser("suggestions").set_defaults(fn=cmd_suggestions)
     p = sub.add_parser("take"); p.add_argument("id"); p.add_argument("part", nargs="?"); p.set_defaults(fn=cmd_take)
     p = sub.add_parser("beat"); p.add_argument("id"); p.add_argument("text", nargs="?"); p.set_defaults(fn=cmd_beat)
     p = sub.add_parser("note"); p.add_argument("id"); p.add_argument("kind", choices=sorted(NOTE_KINDS))

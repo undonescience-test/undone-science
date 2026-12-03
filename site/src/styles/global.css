@@ -298,6 +298,11 @@ nav a.lang { color: var(--accent); font-weight: 600; }
 .answers button { align-self: flex-start; margin: 1.25rem 0 0.75rem; font: 600 1rem var(--sans); cursor: pointer; }
 .result li { margin-bottom: 0.35rem; }
 
+.example { border-bottom: 1px solid var(--line); }
+.example summary { min-height: 44px; padding-block: 0.6rem; font-weight: 600; cursor: pointer; }
+.example dt { font-weight: 600; }
+.example dd { margin: 0 0 0.75rem; color: var(--muted); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }

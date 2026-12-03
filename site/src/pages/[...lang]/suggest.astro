@@ -5,6 +5,7 @@
 import Base from '../../layouts/Base.astro';
 import { href, localeOf, localePaths } from '../../i18n';
 import { participate } from '../../i18n/participate';
+import { suggestionTexts } from '../../i18n/suggestions';
 import { REPO_URL } from '../../lib/repo';
 
 export const getStaticPaths = () => localePaths();
@@ -12,6 +13,7 @@ export const getStaticPaths = () => localePaths();
 const locale = localeOf(Astro.params.lang);
 const t = participate(locale);
 const s = t.suggest;
+const help = suggestionTexts(locale);
 const template = locale === 'es' ? 'sugerir-problema.yml' : 'suggest-problem.yml';
 const fields: { name: string; label: string; help?: string; required: boolean }[] = [
   { name: 'problem', label: s.problem, required: true },
@@ -26,6 +28,30 @@ const fields: { name: string; label: string; help?: string; required: boolean }[
     <h1>{s.title}</h1>
     <p class="lead">{s.lead}</p>
     <p><a href={href(locale, 'start/')}>{t.entry.guide}</a></p>
+    <p><a href={href(locale, 'suggestions/')}>{help.list.link}</a></p>
+
+    <section class="panel summary-panel" aria-labelledby="fits">
+      <h2 id="fits">{help.fits.title}</h2>
+      <ul>{help.fits.questions.map(([question, why]) => <li><strong>{question}</strong> {why}</li>)}</ul>
+      <p>{help.fits.unsure}</p>
+    </section>
+
+    <div class="measure">
+      <p>{help.examples.intro}</p>
+      {help.examples.items.map((example) => (
+        <details class="example">
+          <summary>{example.title}</summary>
+          <dl>
+            <dt>{s.problem}</dt>
+            <dd>{example.problem}</dd>
+            <dt>{s.helps}</dt>
+            <dd>{example.helps}</dd>
+            <dt>{s.searched}</dt>
+            <dd>{example.searched}</dd>
+          </dl>
+        </details>
+      ))}
+    </div>
 
     <form class="answers" action={`${REPO_URL}/issues/new`} method="get">
       <input type="hidden" name="template" value={template} />

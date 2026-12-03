@@ -1,0 +1,37 @@
+---
+import Base from '../../layouts/Base.astro';
+import { href, localeOf, localePaths } from '../../i18n';
+import { suggestionTexts } from '../../i18n/suggestions';
+import { issuesUrl, REPO_URL, suggestions } from '../../lib/repo';
+
+export const getStaticPaths = () => localePaths();
+
+const locale = localeOf(Astro.params.lang);
+const t = suggestionTexts(locale).list;
+const found = suggestions();
+const groups = (['ready', 'proposed', 'declined'] as const)
+  .map((state) => ({ state, items: found?.listed.filter((s) => s.state === state) ?? [] }))
+  .filter((group) => group.items.length > 0);
+---
+
+<Base locale={locale} path="suggestions/" title={t.title} description={t.lead} section="join">
+  <div class="wrap page">
+    <h1>{t.title}</h1>
+    <p class="lead">{t.lead}</p>
+    <p class="actions"><a class="button primary" href={href(locale, 'suggest/')}>{t.make}</a></p>
+
+    <div class="prose">
+      {!found && <p>{t.unavailable}</p>}
+      {found && groups.length === 0 && <p>{t.none}</p>}
+      {groups.map(({ state, items }) => (
+        <section>
+          <h2>{t.states[state][0]}</h2>
+          <p>{t.states[state][1]}</p>
+          <ul>{items.map((s) => <li><a href={`${REPO_URL}/issues/${s.number}`} rel="nofollow">{s.title}</a></li>)}</ul>
+        </section>
+      ))}
+      {found && found.waiting > 0 && <p>{t.waiting} {found.waiting}</p>}
+      <p><a href={issuesUrl('is:issue label:suggestion')}>{t.waitingLink}</a></p>
+    </div>
+  </div>
+</Base>

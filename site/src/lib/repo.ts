@@ -114,6 +114,30 @@ export function activity(): { people: number; problems: number } | undefined {
   }
 }
 
+export interface Suggestion {
+  number: number;
+  title: string;
+  state: 'ready' | 'proposed' | 'declined';
+}
+
+/**
+ * Suggested problems, written by the site workflow (tools/suggestions.py).
+ * Titles are contributor content: render them only as escaped text.
+ * Absent in local builds.
+ */
+export function suggestions(): { listed: Suggestion[]; waiting: number } | undefined {
+  const path = join(ROOT, 'site', 'suggestions.json');
+  if (!existsSync(path)) return undefined;
+  try {
+    const { listed, waiting } = JSON.parse(readFileSync(path, 'utf-8'));
+    const valid = (s: Suggestion) =>
+      Number.isInteger(s.number) && typeof s.title === 'string' && ['ready', 'proposed', 'declined'].includes(s.state);
+    return Array.isArray(listed) && Number.isInteger(waiting) ? { listed: listed.filter(valid), waiting } : undefined;
+  } catch {
+    return undefined; // an empty or partial file
+  }
+}
+
 export function safeUrl(url: string | undefined): string | undefined {
   return url && /^https:\/\/[^\s]+$/i.test(url) ? url : undefined;
 }
