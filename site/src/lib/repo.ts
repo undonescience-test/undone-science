@@ -90,6 +90,21 @@ export function discussionUrl(p: Problem): string {
     : `${REPO_URL}/pulls?q=${encodeURIComponent(`is:pr label:proposal ${p.id}`)}`;
 }
 
+/**
+ * Active claims on the collaboration boards, written by the site workflow
+ * (tools/board.py activity). Absent in local builds.
+ */
+export function activity(): { people: number; problems: number } | undefined {
+  const path = join(ROOT, 'site', 'activity.json');
+  if (!existsSync(path)) return undefined;
+  try {
+    const { people, problems } = JSON.parse(readFileSync(path, 'utf-8'));
+    return Number.isInteger(people) && Number.isInteger(problems) ? { people, problems } : undefined;
+  } catch {
+    return undefined; // an empty or partial file: show no figure rather than fail the build
+  }
+}
+
 export function safeUrl(url: string | undefined): string | undefined {
   return url && /^https:\/\/[^\s]+$/i.test(url) ? url : undefined;
 }

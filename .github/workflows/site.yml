@@ -12,10 +12,15 @@ on:
       - "problems/**"
       - "proposals/**"
       - "governance/parameters.yaml"
+      - "tools/board.py"
       - ".github/workflows/site.yml"
   push:
     branches: [main]
     paths: *paths
+  # The home page counts the active claims on the boards, which the board
+  # workflow summarises at :17. Nothing is pushed if the site has not changed.
+  schedule:
+    - cron: "37 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,6 +30,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read   # the boards, to count active claims
     env:
       ASTRO_TELEMETRY_DISABLED: "1"
     defaults:
@@ -34,6 +42,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+      # Only outside pull requests, and before any npm package is installed.
+      # If it fails, the site is built without the figure.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        if: github.event_name != 'pull_request'
+        with:
+          python-version: "3.12"
+      - name: Count the active claims
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install --require-hashes -r tools/requirements.lock
+          python tools/board.py activity --repo "$GITHUB_REPOSITORY" > site/activity.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: "24"

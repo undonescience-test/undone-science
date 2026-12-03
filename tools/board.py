@@ -10,12 +10,15 @@ Usage (in the board workflow, with GH_TOKEN set):
 
 sync creates boards for open and verified problems, refreshes every summary,
 and closes the boards of problems that no longer accept work.
+
+activity prints how many people hold an active claim, which the website shows.
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import re
 import sys
 from dataclasses import dataclass, field
@@ -240,6 +243,23 @@ def sync(root: Path, repo: str, now: dt.datetime, dry_run: bool = False) -> list
     return actions
 
 
+def activity(root: Path, repo: str, now: dt.datetime) -> dict[str, int]:
+    """How many accounts hold an active claim, and on how many problems (for the website)."""
+    params = load_params(root)
+    lease_hours = params["collaboration"]["lease_hours"]
+    boards = list_boards(repo, params["project"]["board_label"])
+    people: set[str] = set()
+    busy = 0
+    for problem in problems(root):
+        issue = boards.get(problem["id"])
+        if issue is None or not accepts_work(problem):
+            continue
+        workers = parse(board_comments(repo, issue["number"]), now, lease_hours).workers
+        people.update(w.author for w in workers)
+        busy += bool(workers)
+    return {"people": len(people), "problems": busy}
+
+
 def _replace_summary(old: str, summary: str) -> str:
     if START in old and END in old:
         return old[: old.index(START)] + summary + old[old.index(END) + len(END):]
@@ -256,10 +276,15 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("sync")
     p.add_argument("--repo")
     p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("activity", help="print the number of active claims as JSON")
+    p.add_argument("--repo")
     args = parser.parse_args(argv)
     utf8_output()
     repo = args.repo or load_params(REPO_ROOT)["project"]["repository"]
     now = dt.datetime.now(dt.timezone.utc)
+    if args.cmd == "activity":
+        print(json.dumps(activity(REPO_ROOT, repo, now)))
+        return 0
     for action in sync(REPO_ROOT, repo, now, args.dry_run):
         print(action)
     return 0

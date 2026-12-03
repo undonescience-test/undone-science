@@ -60,6 +60,11 @@ export const es: Dictionary = {
     secondary: 'Participa',
     stage: 'Estamos empezando: el proyecto está en fase prealfa y sus primeros problemas están en proceso de admisión. Es buen momento para revisar, objetar y mejorar las reglas.',
     stageRunning: 'Estamos empezando: el proyecto está en fase prealfa. Es buen momento para sumarse, revisar propuestas y mejorar las reglas.',
+    openCount: (n: number) => (n === 1 ? '1 problema abierto' : `${n} problemas abiertos`),
+    proposedCount: (n: number) => (n === 1 ? '1 propuesta esperando revisión' : `${n} propuestas esperando revisión`),
+    activity: (people: number, problems: number) =>
+      `${people === 1 ? '1 persona' : `${people} personas`} con trabajo reservado en ${problems === 1 ? '1 problema' : `${problems} problemas`}`,
+    figures: 'Cifras actuales',
     agentTitle: 'Trae tu propio agente',
     agentText: 'La plataforma no ejecuta agentes ni paga modelos. Usa el que ya tengas y dile (en inglés):',
     agentPrompt: 'Read join.md in the Undone Science repository and follow it.',
