@@ -247,3 +247,34 @@ def test_size_limits(tree, tmp_path):
     errors = validate_solution.validate(sub_dir(tree), tree, config)
     assert any("too many files" in e for e in errors)
     assert any("exceeds 0 MB" in e for e in errors)
+
+
+# ---------------------------------------------------------------- find-pr (workflow_run trigger)
+
+def _pr(number, sha, repo="o/r", author="alice", labels=()):
+    return {"number": number, "head": {"sha": sha}, "base": {"sha": "b" * 40, "repo": {"full_name": repo}},
+            "user": {"login": author}, "labels": [{"name": n} for n in labels]}
+
+
+def test_find_pr_picks_the_one_pull_request_with_that_head(monkeypatch):
+    import ci
+    import gh
+    sha = "a" * 40
+    pages = [[_pr(1, "c" * 40), _pr(2, sha, author="bob[bot]", labels=["solution"])], [_pr(3, "d" * 40)]]
+    monkeypatch.setattr(gh, "run_json", lambda args: pages)
+    assert ci.find_pr("o/r", sha) == {"number": 2, "base_sha": "b" * 40, "head_sha": sha,
+                                      "author": "bobbot", "labels": "solution"}
+
+
+def test_find_pr_refuses_unknown_ambiguous_and_malformed(monkeypatch):
+    import ci
+    import gh
+    sha = "a" * 40
+    monkeypatch.setattr(gh, "run_json", lambda args: [[_pr(1, "c" * 40)]])
+    with pytest.raises(ValueError):
+        ci.find_pr("o/r", sha)
+    monkeypatch.setattr(gh, "run_json", lambda args: [[_pr(1, sha), _pr(2, sha)]])
+    with pytest.raises(ValueError):
+        ci.find_pr("o/r", sha)
+    with pytest.raises(ValueError):
+        ci.find_pr("o/r", "not-a-sha; echo pwned")

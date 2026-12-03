@@ -43,6 +43,10 @@ contract:
     path: verifier                         # mounted read-only at /verifier
     command: ["python", "/verifier/verify.py"]
     timeout_minutes: 10
+    # This verifier only reads answer.json; it never runs the submission, so there is no run stage.
+    # If yours executes submitted code, delete the next line and add a `run:` stage (command and
+    # timeout_minutes) that executes it and leaves its output in /work: see docs/CONTRACTS.md, "Stages".
+    runs_submission_code: false
   failing_example: examples/failing        # a trivial submission the verifier must reject
   tolerance:                               # reproducible-computation only
     absolute: 0.01

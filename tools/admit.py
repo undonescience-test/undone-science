@@ -47,6 +47,7 @@ from common import REPO_ROOT, load_params, load_yaml, set_top_level, utf8_output
 import yaml  # noqa: E402
 
 DIFFICULTY = re.compile(r"difficulty\s*[:=]\s*(\d{1,2})\b", re.IGNORECASE)
+COMMIT = re.compile(r"commit\s*[:=]\s*([0-9a-f]{7,40})\b", re.IGNORECASE)
 NO_DIFFICULTY_MARK = "<!-- admit:no-difficulty -->"
 
 
@@ -55,6 +56,15 @@ class Entry:
     author: str
     body: str
     approved_review: bool = False
+    commit: str | None = None      # the commit a review was given on (reviews only)
+
+    def approves_commit(self, head: str) -> bool:
+        """An approval of a pull request counts for the commit it names: a review is bound to the
+        commit it was given on, a comment must say 'commit: <sha>' (7 or more hex digits)."""
+        if self.commit:
+            return self.commit == head
+        m = COMMIT.search(self.body)
+        return bool(m) and head.lower().startswith(m.group(1).lower())
 
     @property
     def is_objection(self) -> bool:
@@ -75,6 +85,9 @@ class Candidate:
     labels: set[str] = field(default_factory=set)
     entries: list[Entry] = field(default_factory=list)
     parent: str | None = None
+    author: str | None = None      # who opened the pull request
+    head: str | None = None        # the commit of the pull request that was read and is judged
+    stray: list[str] = field(default_factory=list)  # changed paths outside proposals/<id>/
 
 
 @dataclass
@@ -98,11 +111,21 @@ def decide(c: Candidate, params: dict, now: dt.datetime, maintainers: set[str], 
     if objections and labels["objections_resolved"] not in c.labels:
         reasons.append(f"{len(objections)} objection(s) without a maintainer ruling (label '{labels['objections_resolved']}')")
 
+    if c.stray:
+        reasons.append("the pull request also changes files outside proposals/" + c.pid + "/: "
+                       + ", ".join(c.stray[:5]) + (" ..." if len(c.stray) > 5 else ""))
+    if c.kind == "pr" and (c.author or "").lower() != c.proposer.lower():
+        reasons.append(f"the pull request is by {c.author}, but problem.yaml names {c.proposer} as proposer")
+
     seed = c.pid in adm.get("seed_exception_ids", [])
     maintainers_l = {m.lower() for m in maintainers}
     eligible = []
+    stale = 0
     for e in c.entries:
         if not e.is_approval:
+            continue
+        if c.kind == "pr" and not e.approves_commit(c.head or ""):
+            stale += 1
             continue
         own = e.author.lower() == c.proposer.lower()
         if own and not (seed and e.author.lower() in maintainers_l):
@@ -117,6 +140,10 @@ def decide(c: Candidate, params: dict, now: dt.datetime, maintainers: set[str], 
     if not ((phase == 0 and by_maintainer) or len(reviewer_approvals) >= needed):
         reasons.append(f"approvals: {len(reviewer_approvals)} from established reviewers, {needed} needed"
                        + (" (or one maintainer approval in phase 0)" if phase == 0 else ""))
+
+    if stale:
+        reasons.append(f"{stale} approval(s) do not name the current commit {(c.head or '')[:7]} of the pull request "
+                       "(add 'commit: <sha>' to an APPROVE comment, or review again)")
 
     lo, hi = params["contracts"]["difficulty_min"], params["contracts"]["difficulty_max"]
     suggested = [int(m.group(1)) for e in eligible for m in [DIFFICULTY.search(e.body)] if m and lo <= int(m.group(1)) <= hi]
@@ -180,20 +207,27 @@ def pr_candidates(repo: str, params: dict) -> list[Candidate]:
     label = params["project"]["labels"]["proposal"]
     out = []
     for pr in gh.run_json(["pr", "list", "--repo", repo, "--label", label, "--state", "open", "--limit", "200",
-                           "--json", "number,createdAt,labels,files,headRefOid"]) or []:
-        pids = {Path(f["path"]).parts[1] for f in pr.get("files", [])
-                if f["path"].startswith("proposals/") and len(Path(f["path"]).parts) > 2}
+                           "--json", "number,createdAt,labels,headRefOid,author"]) or []:
+        # The whole list of changed files, not the first 100 that `pr list --json files` returns.
+        files: list[str] = []
+        for page in gh.run_json(["api", "--paginate", "--slurp", f"repos/{repo}/pulls/{pr['number']}/files"]) or []:
+            for f in page:
+                files += [f["filename"]] + ([f["previous_filename"]] if f.get("previous_filename") else [])
+        pids = {Path(f).parts[1] for f in files if f.startswith("proposals/") and len(Path(f).parts) > 2}
         if len(pids) != 1:
             continue
         pid = pids.pop()
+        stray = sorted(f for f in set(files) if not f.startswith(f"proposals/{pid}/"))
         raw = gh.run(["api", f"repos/{repo}/contents/proposals/{pid}/problem.yaml?ref={pr['headRefOid']}",
                       "-H", "Accept: application/vnd.github.raw"])
         doc = yaml.safe_load(raw)
         data = gh.run_json(["pr", "view", str(pr["number"]), "--repo", repo, "--json", "reviews,comments"]) or {}
-        entries = [Entry(_login(r), r.get("body") or "", r.get("state") == "APPROVED") for r in data.get("reviews", [])]
+        entries = [Entry(_login(r), r.get("body") or "", r.get("state") == "APPROVED", (r.get("commit") or {}).get("oid"))
+                   for r in data.get("reviews", [])]
         entries += [Entry(_login(c), c.get("body") or "") for c in data.get("comments", [])]
         out.append(Candidate("pr", pr["number"], pid, doc["proposer"], _time(pr["createdAt"]),
-                             {lab["name"] for lab in pr.get("labels", [])}, entries, doc.get("parent")))
+                             {lab["name"] for lab in pr.get("labels", [])}, entries, doc.get("parent"),
+                             _login(pr), pr["headRefOid"], stray))
     return out
 
 
@@ -273,7 +307,8 @@ def run(repo: str, root: Path, dry_run: bool) -> list[str]:
         if dry_run:
             continue
         if c.kind == "pr":
-            gh.run(["pr", "merge", str(c.number), "--repo", repo, "--merge"])
+            # Pinned to the commit that was read and approved: refused if the pull request changed since.
+            gh.run(["pr", "merge", str(c.number), "--repo", repo, "--merge", "--match-head-commit", c.head])
         url = open_admission_pr(repo, root, c, d)
         gh.run(["issue", "comment", str(c.number), "--repo", repo, "--body",
                 f"Admission conditions met (approved by {', '.join('@' + a for a in d.approvers)}; difficulty "

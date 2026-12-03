@@ -22,16 +22,21 @@ PARAMS = load_params(REPO)
 SEED = "spain-ica-reference-implementation"
 
 
-def cand(pid="some-proposal", proposer="alice", days=8, entries=(), labels=(), parent=None, kind="pr"):
+HEAD = "0123456789abcdef0123456789abcdef01234567"
+
+
+def cand(pid="some-proposal", proposer="alice", days=8, entries=(), labels=(), parent=None, kind="pr",
+         author=None, head=HEAD, stray=()):
     return admit.Candidate(kind, 7, pid, proposer, NOW - dt.timedelta(days=days), set(labels),
-                           [admit.Entry(*e) if isinstance(e, tuple) else e for e in entries], parent)
+                           [admit.Entry(*e) if isinstance(e, tuple) else e for e in entries], parent,
+                           author or proposer, head, list(stray))
 
 
 def approve(author, difficulty=None, review=False):
-    body = "" if review else "APPROVE: looks good"
+    body = "" if review else f"APPROVE: looks good (commit: {HEAD[:9]})"
     if difficulty is not None:
         body += f"\ndifficulty: {difficulty}"
-    return admit.Entry(author, body, approved_review=review)
+    return admit.Entry(author, body, approved_review=review, commit=HEAD if review else None)
 
 
 def phase(n):
@@ -50,7 +55,9 @@ def test_phase0_one_maintainer_approval_suffices():
 
 
 def test_waits_for_the_window():
-    d = admit.decide(cand(days=6, entries=[approve("mia", 4)]), PARAMS, NOW, {"mia"}, nobody)
+    p = copy.deepcopy(PARAMS)
+    p["admission"]["min_open_days"] = 7  # independent of the configured value
+    d = admit.decide(cand(days=6, entries=[approve("mia", 4)]), p, NOW, {"mia"}, nobody)
     assert not d.admit and any("open 6 of 7 days" in r for r in d.reasons)
 
 
@@ -116,3 +123,29 @@ def test_admitted_problem_yaml_is_valid(tmp_path):
     doc = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert doc["status"] == "open" and doc["difficulty"] == 2
     assert validate_problem.run(tmp_path).errors == []
+
+
+def test_approval_of_an_earlier_commit_does_not_count():
+    old = admit.Entry("mia", "APPROVE: ok (commit: 1111111) difficulty: 4")
+    d = admit.decide(cand(entries=[old]), PARAMS, NOW, {"mia"}, nobody)
+    assert not d.admit and any("do not name the current commit" in r for r in d.reasons)
+    no_sha = admit.Entry("mia", "APPROVE: ok difficulty: 4")
+    assert not admit.decide(cand(entries=[no_sha]), PARAMS, NOW, {"mia"}, nobody).admit
+    stale_review = admit.Entry("mia", "difficulty: 4", approved_review=True, commit="1" * 40)
+    assert not admit.decide(cand(entries=[stale_review]), PARAMS, NOW, {"mia"}, nobody).admit
+
+
+def test_issue_candidates_do_not_need_a_commit():
+    entry = admit.Entry("mia", "APPROVE: ok difficulty: 4")
+    assert admit.decide(cand(kind="issue", entries=[entry], head=None), PARAMS, NOW, {"mia"}, nobody).admit
+
+
+def test_pull_request_touching_other_files_is_not_admissible():
+    d = admit.decide(cand(entries=[approve("mia", 4)], stray=["tools/admit.py", ".github/workflows/x.yml"]),
+                     PARAMS, NOW, {"mia"}, nobody)
+    assert not d.admit and any("outside proposals/" in r for r in d.reasons)
+
+
+def test_pull_request_author_must_be_the_proposer():
+    d = admit.decide(cand(entries=[approve("mia", 4)], author="mallory"), PARAMS, NOW, {"mia"}, nobody)
+    assert not d.admit and any("names alice as proposer" in r for r in d.reasons)

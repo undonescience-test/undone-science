@@ -131,7 +131,11 @@ Pull requests over the limits are closed automatically by the triage workflow.
 
 Established reviewers ([GOVERNANCE.md](GOVERNANCE.md#roles)) approve proposals
 with a GitHub review, or on an admission issue with a comment that starts with
-`APPROVE:`. Either way, include `difficulty: N`, a number from 1 to 10. To
+`APPROVE:`. Either way, include `difficulty: N`, a number from 1 to 10. An
+approval of a proposal pull request counts for one version of it: a review is
+tied to the commit it was given on, and a comment must say `commit: <sha>`
+(at least 7 characters of the commit you read); after a new push, approve
+again. To
 object, write a comment or review that starts with `OBJECTION: <ground>`.
 
 The admit workflow counts these. When the conditions hold, it admits the

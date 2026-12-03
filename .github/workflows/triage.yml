@@ -1,11 +1,16 @@
 # Labels pull requests as 'proposal' and/or 'solution' from the paths they
 # touch, and enforces the anti-spam limits on new solution pull requests.
-# Runs the base branch's code only; the pull request's files are never checked out.
+# Started by `workflow_run` when pr-announce completes (GitHub blocks
+# `pull_request_target` by default in public repositories). Runs the default
+# branch's code only; the pull request's files are never checked out, and the
+# pull request is identified through the API from the commit SHA, not from the
+# event payload.
 name: triage
 
 on:
-  pull_request_target:
-    types: [opened, reopened, synchronize]
+  workflow_run:
+    workflows: ["pr-announce"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -14,6 +19,7 @@ permissions:
 
 jobs:
   triage:
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -23,15 +29,28 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install -r tools/requirements.txt
+      - run: pip install --require-hashes -r tools/requirements.lock
+
+      - name: Find the pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # An unknown or ambiguous pull request (closed meanwhile, same commit in two) is skipped.
+          if ! python tools/ci.py find-pr --repo "$GITHUB_REPOSITORY" --sha "$HEAD_SHA" >> "$GITHUB_OUTPUT"; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Label by paths
         id: kind
+        if: steps.pr.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
+          PR: ${{ steps.pr.outputs.number }}
         run: |
-          files=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json files --jq '.files[].path')
+          # Paginated: `gh pr view --json files` stops at 100 files.
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
           gh label create proposal --color 1d76db --description "Adds or changes a problem proposal" --force --repo "$GITHUB_REPOSITORY"
           gh label create solution --color 5319e7 --description "Submits a solution" --force --repo "$GITHUB_REPOSITORY"
           problem=""
@@ -39,16 +58,18 @@ jobs:
           if echo "$files" | grep -q '^solutions/'; then
             gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --add-label solution
             problem=$(echo "$files" | grep '^solutions/' | head -1 | cut -d/ -f2)
+            # Only a plain problem id is ever used as a path below.
+            echo "$problem" | grep -Eq '^[a-z0-9][a-z0-9-]*$' || problem=""
           fi
           echo "problem=$problem" >> "$GITHUB_OUTPUT"
 
       # GOVERNANCE.md, "Conflicts of interest": a proposer's own solution is labelled.
       - name: Label proposer solutions
-        if: steps.kind.outputs.problem != ''
+        if: steps.pr.outputs.skip != 'true' && steps.kind.outputs.problem != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR: ${{ steps.pr.outputs.number }}
+          AUTHOR: ${{ steps.pr.outputs.author }}
           PROBLEM: ${{ steps.kind.outputs.problem }}
         run: |
           file="problems/$PROBLEM/problem.yaml"
@@ -59,12 +80,14 @@ jobs:
             gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --add-label proposer-solution
           fi
 
+      # Only the first time a pull request is seen as a solution: the limits count
+      # the author's other open pull requests, so a later push is not charged again.
       - name: Enforce submission limits
-        if: steps.kind.outputs.problem != '' && github.event.action == 'opened'
+        if: steps.pr.outputs.skip != 'true' && steps.kind.outputs.problem != '' && !contains(format(',{0},', steps.pr.outputs.labels), ',solution,')
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR: ${{ steps.pr.outputs.number }}
+          AUTHOR: ${{ steps.pr.outputs.author }}
           PROBLEM: ${{ steps.kind.outputs.problem }}
         run: |
           if reason=$(python tools/limits.py check --pr "$PR" --author "$AUTHOR" --problem "$PROBLEM" --repo "$GITHUB_REPOSITORY"); then

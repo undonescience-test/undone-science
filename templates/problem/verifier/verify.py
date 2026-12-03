@@ -5,7 +5,12 @@ Directories (read-only unless stated), always taken from environment variables:
   $US_SUBMISSION  the submission under test                 (/submission)
   $US_DATA        input data, already downloaded and hash-checked (/data)
   $US_HIDDEN      hidden benchmark data, or empty           (/hidden)
+  $US_PREP        written by an optional trusted prepare stage (/prep)
+  $US_WORK        written by an optional run stage, where submitted code executes (/work)
   $US_OUT         writable; the verdict goes to $US_OUT/verdict.json (/out)
+
+If your verifier executes the submission, do not do it here: put that in a separate run stage
+and have this file (the judge) read the result from $US_WORK as plain data. See docs/CONTRACTS.md.
 
 Exit 0 whenever a verdict was written, pass or fail. Any other exit code is a
 FAULT (a bug in the verifier or the infrastructure), never a rejection.

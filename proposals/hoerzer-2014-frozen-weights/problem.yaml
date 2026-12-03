@@ -69,7 +69,13 @@ contract:
     image: "quay.io/jupyter/scipy-notebook:python-3.12@sha256:15b50ef89a316b483279aa5f689c5b26947e586ddb403c504e65a73b47ff8569"
     path: verifier
     command: ["python", "/verifier/verify.py"]
-    timeout_minutes: 360
+    timeout_minutes: 60
+    prepare:
+      command: ["python", "/verifier/prepare.py"]
+      timeout_minutes: 10
+    run:
+      command: ["python", "/verifier/run_trials.py"]
+      timeout_minutes: 270
   failing_example: examples/failing
   tolerance:
     absolute: 0.01
