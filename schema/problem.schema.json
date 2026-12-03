@@ -22,6 +22,11 @@
     "tags"
   ],
   "properties": {
+    "suggestion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Number of the issue where somebody suggested this problem, if any. Its author is credited when the problem is admitted (REPUTATION.md)."
+    },
     "schema_version": {
       "const": 1
     },

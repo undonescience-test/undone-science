@@ -29,7 +29,8 @@ from common import REPO_ROOT, load_params, load_yaml, utf8_output  # noqa: E402
 @dataclass
 class Events:
     """Facts that only GitHub knows."""
-    # Decided proposal pull requests: {"number", "author", "decided": bool, "reviewers": [handles that approved or objected]}
+    # Proposal pull requests: {"number", "author", "decided": bool, "reviewers": [handles that approved or objected]}.
+    # "decided" means merged, or closed by somebody other than its author.
     proposals: list[dict] = field(default_factory=list)
     # Closed challenge issues: {"author", "problem", "outcome": "accepted" | "frivolous" | "other"}
     challenges: list[dict] = field(default_factory=list)
@@ -37,11 +38,15 @@ class Events:
     spam_authors: list[str] = field(default_factory=list)
     # Board comment URL -> author, for dead ends cited by solutions
     comment_authors: dict[str, str] = field(default_factory=dict)
+    # Number of a suggestion issue cited by an admitted problem -> its author
+    suggestions: dict[int, str] = field(default_factory=dict)
 
 
 @dataclass
 class Ledger:
     items: dict[str, list[tuple[str, float]]] = field(default_factory=lambda: defaultdict(list))
+    # Handle -> suggestions of theirs that became admitted problems (accepted contributions)
+    suggested: dict[str, int] = field(default_factory=lambda: defaultdict(int))
 
     def add(self, handle: str, points: float, reason: str) -> None:
         self.items[handle.lower()].append((reason, round(points, 4)))
@@ -76,6 +81,17 @@ def compute(root: Path, events: Events, params: dict) -> Ledger:
             pts = v * rep["improvement_decay"] ** n
             for a in sol["authors"]:
                 ledger.add(a, pts / len(sol["authors"]), f"benchmark record {n} on {pid}")
+
+    credited: set[int] = set()
+    for pid, problem in problems.items():
+        number = problem.get("suggestion")
+        author = events.suggestions.get(number)
+        # Once per suggestion, and nothing for citing your own.
+        if not author or number in credited or author.lower() == problem["proposer"].lower():
+            continue
+        credited.add(number)
+        ledger.add(author, rep["suggestion_points"], f"suggested {pid} (admitted)")
+        ledger.suggested[author.lower()] += 1
 
     for pr in events.proposals:
         if not pr["decided"]:
@@ -112,7 +128,12 @@ def collect(repo: str, root: Path, params: dict) -> Events:
     prs = gh.run_json(["pr", "list", "--repo", repo, "--label", labels["proposal"], "--state", "all",
                        "--limit", "1000", "--json", "number,author,state"]) or []
     for pr in prs:
-        decided = pr["state"] in ("MERGED", "CLOSED")
+        decided = pr["state"] == "MERGED"
+        if pr["state"] == "CLOSED":
+            # Closing your own proposal must not hand out review points (REPUTATION.md).
+            closed = gh.run_json(["api", f"repos/{repo}/issues/{pr['number']}"]) or {}
+            closer = (closed.get("closed_by") or {}).get("login")
+            decided = bool(closer) and closer.lower() != pr["author"]["login"].lower()
         reviewers: set[str] = set()
         if decided:
             for review in gh.run_json(["api", f"repos/{repo}/pulls/{pr['number']}/reviews", "--paginate"]) or []:
@@ -140,6 +161,15 @@ def collect(repo: str, root: Path, params: dict) -> Events:
                         "--limit", "1000", "--json", "author"]) or []
     events.spam_authors = [pr["author"]["login"] for pr in spam]
 
+    for path in sorted((root / "problems").glob("*/problem.yaml")):
+        number = load_yaml(path).get("suggestion")
+        if number:
+            # Who wrote it comes from GitHub, never from the proposal.
+            issue = gh.run_json(["api", f"repos/{repo}/issues/{number}"]) or {}
+            names = {lab["name"] for lab in issue.get("labels", [])}
+            if labels["suggestion"] in names and "pull_request" not in issue and issue.get("user"):
+                events.suggestions[number] = issue["user"]["login"]
+
     for path in sorted((root / "solutions").glob("*/*/solution.yaml")):
         for url in load_yaml(path).get("dead_ends_cited", []):
             m = re.search(r"#issuecomment-(\d+)$", url)
@@ -150,17 +180,18 @@ def collect(repo: str, root: Path, params: dict) -> Events:
     return events
 
 
-def reviewer_status(handle: str, repo: str, totals: dict[str, float], params: dict, today: dt.date) -> list[tuple[bool, str]]:
+def reviewer_status(handle: str, repo: str, ledger: Ledger, params: dict, today: dt.date) -> list[tuple[bool, str]]:
     req = params["reviewer"]
     user = gh.run_json(["api", f"users/{handle}"]) or {}
     created = dt.date.fromisoformat(user["created_at"][:10])
     age = (today - created).days
     merged = gh.run_json(["pr", "list", "--repo", repo, "--author", handle, "--state", "merged",
                           "--limit", "100", "--json", "number"]) or []
-    rep = totals.get(handle.lower(), 0.0)
+    rep = ledger.totals().get(handle.lower(), 0.0)
+    accepted = len(merged) + ledger.suggested.get(handle.lower(), 0)
     return [
         (age >= req["min_account_age_days"], f"account age {age} days (needs {req['min_account_age_days']})"),
-        (len(merged) >= req["min_accepted_contributions"], f"{len(merged)} accepted contributions (needs {req['min_accepted_contributions']})"),
+        (accepted >= req["min_accepted_contributions"], f"{accepted} accepted contributions (needs {req['min_accepted_contributions']})"),
         (rep >= req["min_reputation"], f"reputation {rep:g} (needs {req['min_reputation']})"),
     ]
 
@@ -190,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
             args.markdown.write_text(markdown, encoding="utf-8")
         print(markdown)
         return 0
-    checks = reviewer_status(args.handle, repo, ledger.totals(), params, dt.date.today())
+    checks = reviewer_status(args.handle, repo, ledger, params, dt.date.today())
     for ok, text in checks:
         print(f"[{'x' if ok else ' '}] {text}")
     is_reviewer = all(ok for ok, _ in checks)

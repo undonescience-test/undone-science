@@ -3,7 +3,7 @@
 import { params } from '../lib/repo';
 import type { Locale } from '.';
 
-const { reviewer } = params;
+const { reviewer, reputation } = params;
 
 const en = {
   entry: {
@@ -37,7 +37,7 @@ const en = {
       'To change what you wrote, use the “…” menu next to it and choose “Edit”.',
     ],
     limitsTitle: 'What a new account cannot do yet',
-    limits: `Approving a proposal, which counts towards admitting it, needs an established reviewer: an account at least ${reviewer.min_account_age_days} days old, at least ${reviewer.min_accepted_contributions} accepted contribution and reputation of at least ${reviewer.min_reputation}. Suggesting, asking, commenting and raising an ethics objection are open to everyone. Suggestions earn no reputation points today.`,
+    limits: `Approving a proposal, which counts towards admitting it, needs an established reviewer: an account at least ${reviewer.min_account_age_days} days old, at least ${reviewer.min_accepted_contributions} accepted contribution and reputation of at least ${reviewer.min_reputation}. You can get there without programming: each suggestion of yours that becomes an admitted problem is an accepted contribution and earns ${reputation.suggestion_points} points. Suggesting, asking, commenting and raising an ethics objection are open to everyone from the first day.`,
     careTitle: 'Before you write',
     care: 'Do not include personal data, yours or anyone else’s. Be kind: the code of conduct applies.',
     conduct: 'Code of conduct',
@@ -130,7 +130,7 @@ const es: Participate = {
       'Para cambiar lo que escribiste, usa el menú «…» que está a su lado y elige «Edit».',
     ],
     limitsTitle: 'Lo que todavía no puede hacer una cuenta nueva',
-    limits: `Aprobar una propuesta, que cuenta para admitirla, exige ser revisor consolidado: una cuenta con al menos ${reviewer.min_account_age_days} días, al menos ${reviewer.min_accepted_contributions} contribución aceptada y una reputación de ${reviewer.min_reputation} o más. Sugerir, preguntar, comentar y objetar por motivos éticos puede hacerlo cualquiera. Hoy las sugerencias no dan puntos de reputación.`,
+    limits: `Aprobar una propuesta, que cuenta para admitirla, exige ser revisor consolidado: una cuenta con al menos ${reviewer.min_account_age_days} días, al menos ${reviewer.min_accepted_contributions} contribución aceptada y una reputación de ${reviewer.min_reputation} o más. Se puede llegar sin programar: cada sugerencia tuya que acabe en un problema admitido cuenta como contribución aceptada y da ${reputation.suggestion_points} puntos. Sugerir, preguntar, comentar y objetar por motivos éticos puede hacerlo cualquiera desde el primer día.`,
     careTitle: 'Antes de escribir',
     care: 'No incluyas datos personales, tuyos ni de nadie. Sé amable: se aplica el código de conducta.',
     conduct: 'Código de conducta (en inglés)',

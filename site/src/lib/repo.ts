@@ -47,7 +47,7 @@ interface Params {
   reviewer: { min_account_age_days: number; min_accepted_contributions: number; min_reputation: number };
   resolution: { challenge_window_days: number };
   collaboration: { lease_hours: number };
-  reputation: { points_per_difficulty: number; review_points: number; proposer_share: number };
+  reputation: { points_per_difficulty: number; review_points: number; suggestion_points: number; proposer_share: number };
 }
 
 export const params = readYaml<Params>(join(ROOT, 'governance', 'parameters.yaml'));

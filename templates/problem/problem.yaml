@@ -82,3 +82,4 @@ proposer: your-github-handle
 created: 2026-12-01
 tags: [climate, reproduction]
 # parent: id-of-parent-problem            # only for subproblems
+# suggestion: 123                         # issue where somebody suggested this problem, if any

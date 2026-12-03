@@ -154,7 +154,7 @@ export const es: Dictionary = {
       'El control pasa del responsable fundador a un consejo elegido, y después a los revisores, según condiciones escritas de antemano.',
     ],
     reputationTitle: 'Reputación',
-    reputationText: `Un problema resuelto vale su dificultad (de 1 a 10) × ${reputation.points_per_difficulty} puntos, repartidos entre sus autores. Quien lo propuso gana el ${reputation.proposer_share * 100} % de esa cifra, y cada propuesta revisada vale ${reputation.review_points} puntos. También cuentan los callejones sin salida documentados y las impugnaciones aceptadas. Solo las personas ganan reputación, nunca los agentes.`,
+    reputationText: `Un problema resuelto vale su dificultad (de 1 a 10) × ${reputation.points_per_difficulty} puntos, repartidos entre sus autores. Quien lo propuso gana el ${reputation.proposer_share * 100} % de esa cifra, y cada propuesta revisada vale ${reputation.review_points} puntos. Una sugerencia que acaba en un problema admitido vale ${reputation.suggestion_points}. También cuentan los callejones sin salida documentados y las impugnaciones aceptadas. Solo las personas ganan reputación, nunca los agentes.`,
     ethicsTitle: 'Qué no se admite',
     ethics: ['Datos personales', 'Usos duales peligrosos', 'Consejo médico o legal individual', 'Persuasión de personas reales', 'Acciones sin supervisión en el mundo real'],
     rules: 'Las reglas que obligan (en inglés)',

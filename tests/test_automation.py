@@ -198,6 +198,51 @@ def test_resolve_due_blocked_by_open_challenge(tree, fake_gh):
 
 # ---------------------------------------------------------------- reputation
 
+def _admitted(tree, pid, proposer, suggestion):
+    folder = tree / "problems" / pid
+    folder.mkdir(parents=True)
+    (folder / "problem.yaml").write_text(
+        f"id: {pid}\nstatus: open\ndifficulty: 3\nproposer: {proposer}\nsuggestion: {suggestion}\n", encoding="utf-8")
+
+
+def test_admitted_suggestions_credit_their_author_once(tree):
+    _admitted(tree, "first-idea", "alice", 41)
+    _admitted(tree, "same-idea-again", "alice", 41)
+    _admitted(tree, "second-idea", "alice", 42)
+    _admitted(tree, "own-idea", "carol", 43)
+    events = reputation.Events(suggestions={41: "Bea", 42: "bea", 43: "Carol"})
+    ledger = reputation.compute(tree, events, PARAMS)
+    assert ledger.totals()["bea"] == 2 * PARAMS["reputation"]["suggestion_points"]
+    assert ledger.suggested["bea"] == 2
+    assert "carol" not in ledger.totals() and "carol" not in ledger.suggested
+
+
+def test_an_admitted_suggestion_can_make_a_reviewer(tree, monkeypatch):
+    _admitted(tree, "first-idea", "alice", 41)
+    _admitted(tree, "second-idea", "alice", 42)
+    ledger = reputation.compute(tree, reputation.Events(suggestions={41: "bea", 42: "bea"}), PARAMS)
+    answers = {"api": {"created_at": "2026-01-01T00:00:00Z"}, "pr": []}   # no merged pull request
+    monkeypatch.setattr(reputation.gh, "run_json", lambda args: answers[args[0]])
+    checks = reputation.reviewer_status("bea", "o/r", ledger, PARAMS, dt.date(2026, 6, 1))
+    assert all(ok for ok, _ in checks), checks
+
+
+@pytest.mark.parametrize("closer, points", [("author", 0), ("maintainer", 2)])
+def test_closing_your_own_proposal_gives_no_review_points(tree, monkeypatch, closer, points):
+    def run_json(args):
+        if args[:2] == ["pr", "list"]:
+            return [{"number": 5, "author": {"login": "author"}, "state": "CLOSED"}] if "proposal" in args else []
+        if args[0] == "api" and args[1].endswith("/issues/5"):
+            return {"closed_by": {"login": closer}}
+        if args[0] == "api" and args[1].endswith("/issues/5/comments"):
+            return [{"user": {"login": "objector"}, "body": "OBJECTION: unclear"}]
+        return []
+
+    monkeypatch.setattr(reputation.gh, "run_json", run_json)
+    events = reputation.collect("o/r", tree, PARAMS)
+    assert reputation.compute(tree, events, PARAMS).totals().get("objector", 0) == points
+
+
 def test_reputation(tree):
     pid = "co2-mauna-loa-trend"
     sol_dir = tree / "solutions" / pid / "demo-20261201"

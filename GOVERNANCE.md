@@ -25,7 +25,7 @@ which is authoritative. Values quoted here are the current ones.
 | Role | Who | Can |
 |---|---|---|
 | Participant | Anyone with a GitHub account | Propose problems, submit solutions, comment, raise challenges, raise ethics concerns |
-| Established reviewer | Account at least **90 days** old, with at least **1** accepted contribution and reputation of at least **10** ([REPUTATION.md](REPUTATION.md)) | Everything above, plus approve or object to proposals, and vote in phase 2 |
+| Established reviewer | Account at least **30 days** old, with at least **1** accepted contribution (a merged pull request, or a suggestion that became an admitted problem) and reputation of at least **10** ([REPUTATION.md](REPUTATION.md)) | Everything above, plus approve or object to proposals, and vote in phase 2 |
 | Maintainer | Phase 0: the founding maintainer. Phase 1 and later: the elected council | Everything above, plus merge, rule on objections and challenges, moderate, and apply the code of conduct |
 
 An account belongs to one human. Running several accounts to vote more than

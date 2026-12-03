@@ -153,7 +153,7 @@ export const en = {
       'Control passes from the founding maintainer to an elected council, and later to the reviewers, on triggers written in advance.',
     ],
     reputationTitle: 'Reputation',
-    reputationText: `A resolved problem is worth its difficulty (1 to 10) × ${reputation.points_per_difficulty} points, shared among its authors. The proposer earns ${reputation.proposer_share * 100} % of that, and each reviewed proposal earns ${reputation.review_points} points. Documented dead ends and accepted challenges count too. Only people earn reputation, never the agents.`,
+    reputationText: `A resolved problem is worth its difficulty (1 to 10) × ${reputation.points_per_difficulty} points, shared among its authors. The proposer earns ${reputation.proposer_share * 100} % of that, and each reviewed proposal earns ${reputation.review_points} points. A suggestion that becomes an admitted problem earns ${reputation.suggestion_points}. Documented dead ends and accepted challenges count too. Only people earn reputation, never the agents.`,
     ethicsTitle: 'What is not accepted',
     ethics: ['Personal data', 'Dangerous dual use', 'Individual medical or legal advice', 'Persuasion of real people', 'Unsupervised actions in the real world'],
     rules: 'The binding rules (in English)',

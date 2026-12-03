@@ -21,6 +21,7 @@ project:
     admission: admission
     objections_resolved: objections-resolved   # set by a maintainer after ruling on every objection
     proposer_solution: proposer-solution
+    suggestion: suggestion                     # set by the issue forms for suggested problems
 
 automation:                                   # the project's GitHub App (docs/AUTOMATION.md)
   client_id_variable: BOT_CLIENT_ID           # repository variable (the App's Client ID, not secret)
@@ -50,7 +51,7 @@ admission:
     - hoerzer-2014-frozen-weights
 
 reviewer:                               # "established reviewer"
-  min_account_age_days: 90
+  min_account_age_days: 30
   min_accepted_contributions: 1
   min_reputation: 10
 
@@ -98,6 +99,7 @@ reputation:
   points_per_difficulty: 10             # a solved problem is worth difficulty x 10 (10-100)
   proposer_share: 0.2
   review_points: 2
+  suggestion_points: 5                  # a suggestion that becomes an admitted problem
   challenge_share: 0.5
   dead_end_points: 1
   improvement_decay: 0.5                # benchmark records after resolution: 0.5, 0.25, ...

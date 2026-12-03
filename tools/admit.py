@@ -233,15 +233,15 @@ def pr_candidates(repo: str, params: dict) -> list[Candidate]:
 
 def reviewer_checker(repo: str, root: Path, params: dict):
     cache: dict[str, bool] = {}
-    totals: dict | None = None
+    ledger = None
 
     def check(handle: str) -> bool:
-        nonlocal totals
+        nonlocal ledger
         if handle not in cache:
             import reputation
-            if totals is None:
-                totals = reputation.compute(root, reputation.collect(repo, root, params), params).totals()
-            checks = reputation.reviewer_status(handle, repo, totals, params, dt.date.today())
+            if ledger is None:
+                ledger = reputation.compute(root, reputation.collect(repo, root, params), params)
+            checks = reputation.reviewer_status(handle, repo, ledger, params, dt.date.today())
             cache[handle] = all(ok for ok, _ in checks)
         return cache[handle]
     return check
