@@ -56,6 +56,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        shell: bash   # with pipefail, so a failure is not hidden by tee
         run: |
           # shellcheck disable=SC2086
           python tools/admit.py run --repo "$GITHUB_REPOSITORY" $DRY_RUN | tee -a "$GITHUB_STEP_SUMMARY"

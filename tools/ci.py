@@ -77,7 +77,7 @@ def find_problems(paths: list[str]) -> list[str]:
     return sorted(found)
 
 
-def find_pr(repo: str, sha: str) -> dict:
+def find_pr(repo: str, sha: str, head_repo_id: int | None = None) -> dict:
     """The open pull request whose head commit is sha. The number comes from the API, never
     from the event payload, which a pull request from a fork cannot fill in."""
     import gh
@@ -85,7 +85,9 @@ def find_pr(repo: str, sha: str) -> dict:
         raise ValueError("not a commit SHA")
     found = []
     for page in gh.run_json(["api", "--paginate", "--slurp", f"repos/{repo}/pulls?state=open&per_page=100"]) or []:
-        found += [pr for pr in page if pr["head"]["sha"] == sha and pr["base"]["repo"]["full_name"].lower() == repo.lower()]
+        found += [pr for pr in page if pr["head"]["sha"] == sha and pr["base"]["repo"]["full_name"].lower() == repo.lower()
+                  # Another repository may hold the same commit; only the one that triggered counts.
+                  and (head_repo_id is None or (pr["head"].get("repo") or {}).get("id") == head_repo_id)]
     if len(found) != 1:
         raise ValueError(f"{len(found)} open pull requests have head {sha}; expected exactly one")
     pr = found[0]
@@ -232,6 +234,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--head", default="HEAD")
 
     p = sub.add_parser("find-pr")
+    p.add_argument("--head-repo-id", type=int)
     p.add_argument("--repo", required=True)
     p.add_argument("--sha", required=True)
 
@@ -277,7 +280,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "find-pr":
         try:
-            info = find_pr(args.repo, args.sha)
+            info = find_pr(args.repo, args.sha, args.head_repo_id)
         except (ValueError, KeyError) as exc:
             print(f"ERROR {exc}", file=sys.stderr)
             return 1
