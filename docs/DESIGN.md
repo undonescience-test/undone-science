@@ -129,6 +129,9 @@ See [GOVERNANCE.md](../GOVERNANCE.md). In short:
 - **Admission**: automatic checks, plus 2 approvals from established reviewers
   (90-day-old account, at least 1 accepted contribution, reputation at least
   10), plus 7 days with no open objection.
+- **While there are no reviewers**, a maintainer's own proposal can be admitted
+  after 14 days without any objection, marked as not independently reviewed
+  (a temporary exception that lapses by itself).
 - **Objections** must cite a ground: already solved, trivial or gameable,
   ethics, out of scope, licence, duplicate, or unclear.
 - **Ethics concerns** can be raised by anyone. They pause admission until a

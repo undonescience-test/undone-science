@@ -122,6 +122,33 @@ therefore follow this rule, and only the seeds:
    - `reproduce-fatke-2019-power-law-budgets`;
    - `hoerzer-2014-frozen-weights`.
 
+### Founder proposals while there are no reviewers (temporary)
+
+Nobody may approve their own proposal, and at the start there are no
+established reviewers, so the founding maintainer could not add any problem
+beyond the seeds. Until there are enough reviewers, a maintainer's own proposal
+may be admitted on their own approval when **all** of the following hold:
+
+1. **A pull request**, like any other proposal, with the automatic checks green.
+2. **At least 14 days** have passed since it was opened.
+3. **No objection at all.** A maintainer cannot rule on an objection to their
+   own proposal: only its author can withdraw it, by editing the comment so
+   that it no longer starts with `OBJECTION:`. The label `objections-resolved`
+   has no effect here.
+4. **Proof that it can be solved.** The approving comment starts with
+   `APPROVE:`, suggests `difficulty: N`, and has a line starting with `PROBE:`
+   saying when and how a private solution passed the verifier. The private
+   solution need not be published.
+5. **At most 5** problems admitted this way are neither resolved nor closed.
+
+Such a problem is marked `admitted_without_review: true` in its `problem.yaml`
+and on its board, and earns its proposer **no points**.
+
+The exception **lapses by itself** once there are 2 established reviewers who
+are not maintainers, or when phase 0 ends. Proposals still waiting then need
+the normal approvals. If an established reviewer's approval is enough to admit
+the proposal the normal way (a subproblem), the normal rules apply instead.
+
 ### Objections
 
 An objection is a review comment that starts with `OBJECTION:` and cites one of
@@ -229,7 +256,8 @@ good. Improvements are proposed as new problems that link to the original.
 - A proposer may solve their own problem. The solution is labelled
   `proposer-solution`, and any challenge to it is ruled on by someone else.
 - Nobody approves their own proposal, or rules on a challenge to their own
-  solution.
+  solution. The only exceptions to the first are the seeds and the temporary
+  founder exception ("Admitting a problem").
 - Reviewers must declare in their review any close tie to the proposer or the
   solvers: same employer or lab, co-authors in the last 3 years, or family.
   The approval still counts, but it is labelled.

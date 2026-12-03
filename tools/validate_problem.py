@@ -111,6 +111,9 @@ def validate_dir(problem_dir: Path, root: Path, params: dict, schema_validator, 
         allowed = ", ".join(sorted(ALLOWED_STATUS[location]))
         report.error(yaml_path, f"status '{doc['status']}' is not allowed under {location}/ (allowed: {allowed})")
 
+    if location == "proposals" and "admitted_without_review" in doc:
+        report.error(yaml_path, "admitted_without_review is set at admission, not in a proposal")
+
     # Difficulty is set by reviewers at admission
     difficulty = doc.get("difficulty")
     if location == "problems" and difficulty is None:

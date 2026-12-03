@@ -48,6 +48,13 @@ admission:
     - reproduce-mauerer-2019-party-intercepts
     - reproduce-fatke-2019-power-law-budgets
     - hoerzer-2014-frozen-weights
+  # Temporary exception (GOVERNANCE.md, "Founder proposals while there are no
+  # reviewers"). It lapses by itself once there are min_approvals established
+  # reviewers who are not maintainers, or when phase 0 ends.
+  founder_exception:
+    enabled: true
+    min_open_days: 14
+    max_unresolved: 5                   # unreviewed problems neither resolved nor closed
 
 reviewer:                               # "established reviewer"
   min_account_age_days: 90

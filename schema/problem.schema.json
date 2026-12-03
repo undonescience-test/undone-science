@@ -255,6 +255,10 @@
       "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
       "description": "Id of the parent problem when this is a subproblem."
     },
+    "admitted_without_review": {
+      "const": true,
+      "description": "Set by the admit workflow when the problem was admitted under the founder exception."
+    },
     "verification": {
       "type": "object",
       "additionalProperties": false,

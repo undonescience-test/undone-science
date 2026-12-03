@@ -66,7 +66,8 @@ def compute(root: Path, events: Events, params: dict) -> Ledger:
             authors = solution["authors"]
             for a in authors:
                 ledger.add(a, v / len(authors), f"solved {pid}")
-            ledger.add(problem["proposer"], rep["proposer_share"] * v, f"proposed {pid} (resolved)")
+            if not problem.get("admitted_without_review"):  # no proposer points without independent review
+                ledger.add(problem["proposer"], rep["proposer_share"] * v, f"proposed {pid} (resolved)")
             for url in solution.get("dead_ends_cited", []):
                 author = events.comment_authors.get(url)
                 if author:

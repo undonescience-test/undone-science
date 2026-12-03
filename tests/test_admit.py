@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -14,8 +15,10 @@ REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "tools"))
 
 import admit  # noqa: E402
+import gh  # noqa: E402
+import reputation  # noqa: E402
 import validate_problem  # noqa: E402
-from common import load_params  # noqa: E402
+from common import load_params, set_top_level  # noqa: E402
 
 NOW = dt.datetime(2026, 12, 10, 12, 0, tzinfo=dt.timezone.utc)
 PARAMS = load_params(REPO)
@@ -116,3 +119,120 @@ def test_admitted_problem_yaml_is_valid(tmp_path):
     doc = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert doc["status"] == "open" and doc["difficulty"] == 2
     assert validate_problem.run(tmp_path).errors == []
+
+
+# ---------------------------------------------------------- founder exception
+
+PROBE_LINE = "\nPROBE: 2026-12-03, a private solution passed the verifier in Docker"
+NO_REVIEWERS = admit.FounderContext(established=0, unresolved=0)
+
+
+def own_approval(probe=True):
+    return admit.Entry("mia", "APPROVE: self\ndifficulty: 3" + (PROBE_LINE if probe else ""))
+
+
+def founder_decide(context=NO_REVIEWERS, params=PARAMS, **kwargs):
+    kwargs.setdefault("proposer", "mia")
+    kwargs.setdefault("days", 14)
+    kwargs.setdefault("entries", [own_approval()])
+    return admit.decide(cand(**kwargs), params, NOW, {"mia"}, nobody, context)
+
+
+def test_founder_exception_admits_and_marks():
+    d = founder_decide()
+    assert d.admit and d.founder and d.difficulty == 3 and d.approvers == ["mia"]
+
+
+def test_founder_exception_waits_longer():
+    d = founder_decide(days=13)
+    assert not d.admit and "open 13 of 14 days" in d.reasons
+
+
+def test_founder_exception_needs_the_probe_line():
+    d = founder_decide(entries=[own_approval(probe=False)])
+    assert not d.admit and any("PROBE" in r for r in d.reasons)
+
+
+def test_founder_cannot_rule_on_objections_to_own_proposal():
+    objection = admit.Entry("bob", "OBJECTION: unclear, which table?")
+    d = founder_decide(entries=[own_approval(), objection], labels=["objections-resolved"])
+    assert not d.admit and any("only their author" in r for r in d.reasons)
+
+
+def test_founder_exception_limits():
+    assert not founder_decide(admit.FounderContext(established=0, unresolved=5)).admit
+    assert founder_decide(admit.FounderContext(established=1, unresolved=4)).admit
+    lapsed = founder_decide(admit.FounderContext(established=2, unresolved=0))
+    assert not lapsed.admit and not lapsed.founder
+
+
+def test_founder_exception_scope():
+    assert not founder_decide(params=phase(1)).admit
+    assert not founder_decide(kind="issue").admit
+    off = copy.deepcopy(PARAMS)
+    off["admission"]["founder_exception"]["enabled"] = False
+    assert not founder_decide(params=off).admit
+    # Only a maintainer's own proposal: others cannot approve themselves.
+    other = admit.Entry("zoe", "APPROVE: self\ndifficulty: 3" + PROBE_LINE)
+    assert not founder_decide(proposer="zoe", entries=[other]).admit
+    # Someone else's proposal still follows the normal rules.
+    normal = founder_decide(proposer="alice", days=8, entries=[approve("mia", 4)])
+    assert normal.admit and not normal.founder
+
+
+def test_unreviewed_mark_and_count(tmp_path):
+    for name, status, marked in (("a", "open", True), ("b", "resolved", True), ("c", "open", False)):
+        d = tmp_path / "problems" / name
+        d.mkdir(parents=True)
+        text = admit.admitted_text(f"id: {name}\nstatus: proposed\ndifficulty: null\n", 3, marked)
+        (d / "problem.yaml").write_text(text.replace("status: open", f"status: {status}"), encoding="utf-8")
+    assert admit.count_unreviewed(tmp_path) == 1
+
+
+def test_run_applies_the_exception_to_a_maintainer_pull_request(tmp_path, monkeypatch):
+    shutil.copytree(REPO / "governance", tmp_path / "governance")
+    pid = "own-problem"
+    opened = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=15)).isoformat()
+
+    def fake(args):
+        if args[:2] == ["pr", "list"] and "proposal" in args and "open" in args:
+            return json.dumps([{"number": 7, "createdAt": opened, "labels": [], "headRefOid": "abc",
+                                "files": [{"path": f"proposals/{pid}/problem.yaml"}]}])
+        if args[:2] == ["pr", "view"]:
+            return json.dumps({"reviews": [], "comments": [{"author": {"login": "mia"}, "body": own_approval().body}]})
+        if args[0] == "api" and "contents" in args[1]:
+            return "proposer: mia\n"
+        return "[]"
+
+    monkeypatch.setattr(gh, "runner", fake)
+    report = admit.run("mia/repo", tmp_path, dry_run=True)
+    assert report == [f"{pid} (#7): admissible, difficulty 3, approved by mia (founder exception)"]
+
+
+def test_no_proposer_points_without_review(tmp_path):
+    for name, marked in (("reviewed", False), ("unreviewed", True)):
+        d = tmp_path / "problems" / name
+        d.mkdir(parents=True)
+        doc = {"id": name, "status": "resolved", "difficulty": 3, "proposer": f"{name}-proposer",
+               "verification": {"solution": "solutions/s"}}
+        if marked:
+            doc["admitted_without_review"] = True
+        (d / "problem.yaml").write_text(yaml.safe_dump(doc), encoding="utf-8")
+    (tmp_path / "solutions" / "s").mkdir(parents=True)
+    (tmp_path / "solutions" / "s" / "solution.yaml").write_text("authors: [sol]\n", encoding="utf-8")
+    totals = reputation.compute(tmp_path, reputation.Events(), PARAMS).totals()
+    assert totals == {"sol": 60.0, "reviewed-proposer": 6.0}
+
+
+def test_a_proposal_cannot_mark_itself(tmp_path):
+    for sub in ("governance", "schema"):
+        shutil.copytree(REPO / sub, tmp_path / sub)
+    target = tmp_path / "proposals" / "iso8601-duration-parser"
+    shutil.copytree(REPO / "examples" / "problems" / "iso8601-duration-parser", target)
+    path = target / "problem.yaml"
+    text = path.read_text(encoding="utf-8")
+    for key, value in (("status", "proposed"), ("difficulty", None), ("admitted_without_review", True)):
+        text = set_top_level(text, key, value)
+    path.write_text(text + "difficulty: null\n", encoding="utf-8")
+    errors = [message for _, message in validate_problem.run(tmp_path).errors]
+    assert errors == ["admitted_without_review is set at admission, not in a proposal"]
