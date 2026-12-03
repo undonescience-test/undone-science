@@ -424,7 +424,32 @@
             },
             "timeout_minutes": {
               "type": "integer",
-              "minimum": 1
+              "minimum": 1,
+              "description": "Time limit of the judge stage."
+            },
+            "prepare": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["command", "timeout_minutes"],
+              "description": "Optional trusted stage that writes /prep (data the judge and the run stage rely on). Runs no submitted code.",
+              "properties": {
+                "command": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                "timeout_minutes": { "type": "integer", "minimum": 1 }
+              }
+            },
+            "run": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["command", "timeout_minutes"],
+              "description": "Untrusted stage that executes the submission. It writes /work and cannot write a verdict. Required unless runs_submission_code is false.",
+              "properties": {
+                "command": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                "timeout_minutes": { "type": "integer", "minimum": 1 }
+              }
+            },
+            "runs_submission_code": {
+              "const": false,
+              "description": "Declares that the verifier never executes anything from the submission, so it has only a judge stage."
             }
           }
         },

@@ -25,16 +25,21 @@ PARAMS = load_params(REPO)
 SEED = "spain-ica-reference-implementation"
 
 
-def cand(pid="some-proposal", proposer="alice", days=8, entries=(), labels=(), parent=None, kind="pr"):
+HEAD = "0123456789abcdef0123456789abcdef01234567"
+
+
+def cand(pid="some-proposal", proposer="alice", days=8, entries=(), labels=(), parent=None, kind="pr",
+         author=None, head=HEAD, stray=()):
     return admit.Candidate(kind, 7, pid, proposer, NOW - dt.timedelta(days=days), set(labels),
-                           [admit.Entry(*e) if isinstance(e, tuple) else e for e in entries], parent)
+                           [admit.Entry(*e) if isinstance(e, tuple) else e for e in entries], parent,
+                           author or proposer, head, list(stray))
 
 
 def approve(author, difficulty=None, review=False):
-    body = "" if review else "APPROVE: looks good"
+    body = "" if review else f"APPROVE: looks good (commit: {HEAD[:9]})"
     if difficulty is not None:
         body += f"\ndifficulty: {difficulty}"
-    return admit.Entry(author, body, approved_review=review)
+    return admit.Entry(author, body, approved_review=review, commit=HEAD if review else None)
 
 
 def phase(n):
@@ -128,7 +133,7 @@ NO_REVIEWERS = admit.FounderContext(established=0, unresolved=0)
 
 
 def own_approval(probe=True):
-    return admit.Entry("mia", "APPROVE: self\ndifficulty: 3" + (PROBE_LINE if probe else ""))
+    return admit.Entry("mia", f"APPROVE: self (commit: {HEAD[:9]})\ndifficulty: 3" + (PROBE_LINE if probe else ""))
 
 
 def founder_decide(context=NO_REVIEWERS, params=PARAMS, **kwargs):
@@ -196,8 +201,10 @@ def test_run_applies_the_exception_to_a_maintainer_pull_request(tmp_path, monkey
 
     def fake(args):
         if args[:2] == ["pr", "list"] and "proposal" in args and "open" in args:
-            return json.dumps([{"number": 7, "createdAt": opened, "labels": [], "headRefOid": "abc",
-                                "files": [{"path": f"proposals/{pid}/problem.yaml"}]}])
+            return json.dumps([{"number": 7, "createdAt": opened, "labels": [], "headRefOid": HEAD,
+                                "author": {"login": "mia"}}])
+        if args[0] == "api" and args[-1].endswith("/files"):
+            return json.dumps([[{"filename": f"proposals/{pid}/problem.yaml"}]])
         if args[:2] == ["pr", "view"]:
             return json.dumps({"reviews": [], "comments": [{"author": {"login": "mia"}, "body": own_approval().body}]})
         if args[0] == "api" and "contents" in args[1]:
@@ -236,3 +243,29 @@ def test_a_proposal_cannot_mark_itself(tmp_path):
     path.write_text(text + "difficulty: null\n", encoding="utf-8")
     errors = [message for _, message in validate_problem.run(tmp_path).errors]
     assert errors == ["admitted_without_review is set at admission, not in a proposal"]
+
+
+def test_approval_of_an_earlier_commit_does_not_count():
+    old = admit.Entry("mia", "APPROVE: ok (commit: 1111111) difficulty: 4")
+    d = admit.decide(cand(entries=[old]), PARAMS, NOW, {"mia"}, nobody)
+    assert not d.admit and any("do not name the current commit" in r for r in d.reasons)
+    no_sha = admit.Entry("mia", "APPROVE: ok difficulty: 4")
+    assert not admit.decide(cand(entries=[no_sha]), PARAMS, NOW, {"mia"}, nobody).admit
+    stale_review = admit.Entry("mia", "difficulty: 4", approved_review=True, commit="1" * 40)
+    assert not admit.decide(cand(entries=[stale_review]), PARAMS, NOW, {"mia"}, nobody).admit
+
+
+def test_issue_candidates_do_not_need_a_commit():
+    entry = admit.Entry("mia", "APPROVE: ok difficulty: 4")
+    assert admit.decide(cand(kind="issue", entries=[entry], head=None), PARAMS, NOW, {"mia"}, nobody).admit
+
+
+def test_pull_request_touching_other_files_is_not_admissible():
+    d = admit.decide(cand(entries=[approve("mia", 4)], stray=["tools/admit.py", ".github/workflows/x.yml"]),
+                     PARAMS, NOW, {"mia"}, nobody)
+    assert not d.admit and any("outside proposals/" in r for r in d.reasons)
+
+
+def test_pull_request_author_must_be_the_proposer():
+    d = admit.decide(cand(entries=[approve("mia", 4)], author="mallory"), PARAMS, NOW, {"mia"}, nobody)
+    assert not d.admit and any("names alice as proposer" in r for r in d.reasons)

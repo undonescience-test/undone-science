@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install -r tools/requirements.txt
+      - run: pip install --require-hashes -r tools/requirements.lock
 
       - name: Apply merged verified solutions
         if: github.event_name == 'push'
@@ -89,7 +89,8 @@ jobs:
               body=$(printf 'Problem status changes prepared by the status workflow.\n\n```\n%s\n```\n\nMerges automatically once the checks pass.\n' "$summary")
               number=$(gh pr create --repo "$GITHUB_REPOSITORY" --base main --head status-updates --title "Update problem statuses" --body "$body" | grep -o '[0-9]*$')
             fi
-            gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --auto --merge
+            # Pinned to the commit just pushed: if the branch changes, the merge is refused.
+            gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --auto --merge --match-head-commit "$(git rev-parse HEAD)"
             echo "Pull request #$number will merge automatically once its checks pass." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi

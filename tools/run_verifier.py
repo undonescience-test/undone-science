@@ -12,6 +12,16 @@ Outcomes and exit codes:
     NOT_SCORED  3   a benchmark checked without its hidden data (format only)
 With --expect, the exit code is 0 if the outcome matches and 1 otherwise.
 
+Stages (docs/CONTRACTS.md, "Stages"). A verifier that executes submitted code
+must keep it apart from the process that decides, so up to three containers run
+in turn, each started fresh:
+    prepare  trusted, optional: writes /prep (no submission, no hidden data)
+    run      untrusted, optional: executes the submission, writes /work
+             (no /out, no hidden data); what it leaves is only data
+    judge    trusted: reads /work and /prep as data, writes the verdict to /out
+A problem whose verifier never executes submitted code declares
+runs_submission_code: false and has only the judge.
+
 Engines:
     docker  the real one: offline, read-only mounts, no capabilities, unprivileged user,
             resource limits from governance/parameters.yaml
@@ -25,6 +35,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -37,8 +48,9 @@ from common import REPO_ROOT, utf8_output, load_params, load_yaml, schema_errors
 
 EXIT = {"PASS": 0, "FAIL": 1, "FAULT": 2, "NOT_SCORED": 3}
 EXPECT = {"pass": "PASS", "fail": "FAIL", "not-scored": "NOT_SCORED"}
-MOUNTS = ("problem", "verifier", "submission", "data", "hidden", "out")
+MOUNTS = ("problem", "verifier", "submission", "data", "hidden", "prep", "work", "out")
 LOG_LIMIT = 20_000
+VERDICT_MAX_BYTES = 1 << 20
 
 
 @dataclass
@@ -59,8 +71,10 @@ def _env(paths: dict[str, Path | str | None]) -> dict[str, str]:
     return env
 
 
-def docker_command(image: str, command: list[str], dirs: dict[str, Path | None], params: dict, name: str) -> list[str]:
-    """Build the docker run invocation. dirs maps mount name -> host directory (or None)."""
+def docker_command(image: str, command: list[str], dirs: dict[str, Path | None], params: dict, name: str,
+                   writable: frozenset[str] = frozenset({"out"})) -> list[str]:
+    """Build the docker run invocation. dirs maps mount name -> host directory (or None).
+    Every mount is read-only except those named in writable."""
     limits = params["verifier"]
     cmd = [
         "docker", "run", "--rm", "--name", name,
@@ -80,7 +94,7 @@ def docker_command(image: str, command: list[str], dirs: dict[str, Path | None],
         host = dirs.get(mount)
         if host is None:
             continue
-        mode = "rw" if mount == "out" else "ro"
+        mode = "rw" if mount in writable else "ro"
         cmd += ["--mount", f"type=bind,source={Path(host).resolve()},target=/{mount},{'readonly' if mode == 'ro' else ''}".rstrip(",")]
     env = _env({m: (f"/{m}" if dirs.get(m) is not None else None) for m in MOUNTS})
     env["HOME"] = "/tmp"
@@ -118,13 +132,37 @@ def _make_world_readable(directory: Path) -> None:
         os.chmod(path, 0o755 if path.is_dir() else 0o644)
 
 
+def read_regular_file(path: Path, limit: int) -> bytes | None:
+    """Contents of a regular file inside a directory a container could write to.
+    Never follows a symbolic link; None if the file is missing; ValueError if it is
+    anything but a small regular file."""
+    try:
+        info = os.lstat(path)
+    except FileNotFoundError:
+        return None
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("it is not a regular file")
+    if info.st_size > limit:
+        raise ValueError(f"it is larger than {limit} bytes")
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    try:
+        with os.fdopen(fd, "rb") as fh:
+            return fh.read(limit + 1)
+    except OSError as exc:
+        raise ValueError(str(exc)) from exc
+
+
 def read_verdict(out_dir: Path, params: dict, hidden_given: bool) -> Result:
     path = out_dir / "verdict.json"
-    if not path.is_file():
+    try:
+        raw = read_regular_file(path, VERDICT_MAX_BYTES)
+    except (ValueError, OSError) as exc:
+        return Result("FAULT", f"verdict.json cannot be used: {exc}")
+    if raw is None:
         return Result("FAULT", "the verifier exited without writing verdict.json")
     try:
-        verdict = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
+        verdict = json.loads(raw.decode("utf-8"))
+    except ValueError as exc:
         return Result("FAULT", f"verdict.json is not valid JSON: {exc}")
     errors = schema_errors(schema_validator("verdict.schema.json", REPO_ROOT), verdict)
     if errors:
@@ -137,6 +175,60 @@ def read_verdict(out_dir: Path, params: dict, hidden_given: bool) -> Result:
             return Result("FAULT", "the verifier did not score the submission although hidden data was given", verdict)
         return Result("NOT_SCORED", verdict["summary"], verdict)
     return Result("PASS" if verdict["pass"] else "FAIL", verdict["summary"], verdict)
+
+
+def _exec(engine: str, image: str, command: list[str], dirs: dict[str, Path | None], writable: frozenset[str],
+          timeout_minutes: int, params: dict) -> tuple[str, str]:
+    """Run one stage. Returns (status, log), status in: ok, exit:<code>, timeout, docker:<code>, error:<text>."""
+    name = f"us-verify-{uuid.uuid4().hex[:12]}"
+    if engine == "docker":
+        for mount in ("data", "hidden"):
+            if dirs.get(mount) is not None:
+                _make_world_readable(dirs[mount])
+        cmd = docker_command(image, command, dirs, params, name, writable)
+        env = None
+    elif engine == "local":
+        cmd = local_command(command, dirs)
+        env = {**os.environ, **_env({m: dirs.get(m) for m in MOUNTS})}
+    else:
+        raise ValueError(f"unknown engine {engine!r}")
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout_minutes * 60, env=env,
+                              cwd=tempfile.gettempdir())
+    except subprocess.TimeoutExpired as exc:
+        if engine == "docker":
+            subprocess.run(["docker", "kill", name], capture_output=True)
+        out = exc.stdout if isinstance(exc.stdout, str) else ""
+        return "timeout", out[-LOG_LIMIT:]
+    except OSError as exc:
+        return f"error:{exc}", ""
+    log = (proc.stdout + proc.stderr)[-LOG_LIMIT:]
+    if proc.returncode == 0:
+        return "ok", log
+    if engine == "docker" and proc.returncode in (125, 126, 127):
+        # Docker itself failed (bad option, missing image, ...): say why.
+        return f"docker:{proc.returncode}", proc.stderr.strip()[-400:]
+    return f"exit:{proc.returncode}", log
+
+
+def check_work_dir(work: Path, limit_mb: int) -> str | None:
+    """What the run stage left behind is data for the judge. Refuse anything that could
+    make the judge read something else: links, devices, sockets, and too much data."""
+    total = 0
+    problems: list[str] = []
+    for root, dirs, files in os.walk(work, onerror=lambda e: problems.append(f"cannot read {e.filename}")):
+        for name in [*dirs, *files]:
+            path = Path(root) / name
+            info = os.lstat(path)
+            if stat.S_ISLNK(info.st_mode):
+                problems.append(f"symbolic link {path.relative_to(work).as_posix()}")
+            elif stat.S_ISREG(info.st_mode):
+                total += info.st_size
+            elif not stat.S_ISDIR(info.st_mode):
+                problems.append(f"special file {path.relative_to(work).as_posix()}")
+    if total > limit_mb * 1024 * 1024:
+        problems.append(f"{total // (1024 * 1024)} MB of output (limit {limit_mb} MB)")
+    return ("the submission left something the judge will not read: " + "; ".join(problems[:3])) if problems else None
 
 
 def run(
@@ -155,55 +247,68 @@ def run(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     stale = out_dir / "verdict.json"
-    if stale.exists():
+    if stale.is_symlink() or stale.exists():
         stale.unlink()
     os.chmod(out_dir, 0o777)  # the container runs as an unprivileged user
 
-    dirs = {
+    base = {
         "problem": problem_dir,
         "verifier": problem_dir / verifier["path"],
         "submission": Path(submission_dir),
         "data": Path(data_dir),
-        "hidden": Path(hidden_dir) if hidden_dir else None,
-        "out": out_dir,
     }
-    timeout = verifier["timeout_minutes"] * 60
-    name = f"us-verify-{uuid.uuid4().hex[:12]}"
+    image = verifier["image"]
+    log = ""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
+        # Directories the containers write to are not cleaned up reliably: they hold files
+        # owned by the container's user. They live under a temporary directory and are
+        # never read back except through check_work_dir() and the judge.
+        prep: Path | None = None
+        work: Path | None = None
 
-    if engine == "docker":
-        for mount in ("data", "hidden"):
-            if dirs[mount] is not None:
-                _make_world_readable(dirs[mount])
-        cmd = docker_command(verifier["image"], verifier["command"], dirs, params, name)
-        env = None
-    elif engine == "local":
-        cmd = local_command(verifier["command"], dirs)
-        env = {**os.environ, **_env({m: dirs[m] for m in MOUNTS})}
-    else:
-        raise ValueError(f"unknown engine {engine!r}")
+        stage = verifier.get("prepare")
+        if stage:
+            prep = Path(scratch) / "prep"
+            prep.mkdir()
+            os.chmod(prep, 0o777)
+            status, log = _exec(engine, image, stage["command"],
+                                {**{k: v for k, v in base.items() if k != "submission"}, "prep": prep}, frozenset({"prep"}),
+                                stage["timeout_minutes"], params)
+            if status != "ok":
+                return Result("FAULT", f"the prepare stage failed ({_describe(status)})", log=log)
 
-    try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env,
-                              cwd=tempfile.gettempdir())
-    except subprocess.TimeoutExpired as exc:
-        if engine == "docker":
-            subprocess.run(["docker", "kill", name], capture_output=True)
-        log = ((exc.stdout or "") + (exc.stderr or "")) if isinstance(exc.stdout, str) else ""
-        return Result("FAULT", f"the verifier exceeded its {verifier['timeout_minutes']}-minute timeout", log=log[-LOG_LIMIT:])
-    except OSError as exc:
-        return Result("FAULT", f"could not start the verifier: {exc}")
+        stage = verifier.get("run")
+        if stage:
+            work = Path(scratch) / "work"
+            work.mkdir()
+            os.chmod(work, 0o777)
+            status, log = _exec(engine, image, stage["command"], {**base, "prep": prep, "work": work},
+                                frozenset({"work"}), stage["timeout_minutes"], params)
+            if status == "timeout":
+                return Result("FAIL", f"the submission exceeded the {stage['timeout_minutes']}-minute limit of the run stage", log=log)
+            if status.startswith(("docker:", "error:")):
+                return Result("FAULT", f"the run stage could not start ({_describe(status)})", log=log)
+            # Any other exit (the submission crashed, ran out of memory, ...) is left to the judge,
+            # which sees what was produced.
+            problem = check_work_dir(work, params["verifier"]["max_work_mb"])
+            if problem:
+                return Result("FAIL", problem, log=log)
 
-    log = (proc.stdout + proc.stderr)[-LOG_LIMIT:]
-    (out_dir / "verifier.log").write_text(log, encoding="utf-8")
-    if proc.returncode != 0:
-        message = f"the verifier exited with code {proc.returncode}"
-        if engine == "docker" and proc.returncode in (125, 126, 127):
-            # Docker itself failed (bad option, missing image, ...): say why.
-            message = f"the container could not start (docker exit {proc.returncode}): {proc.stderr.strip()[-400:]}"
-        return Result("FAULT", message, log=log)
-    result = read_verdict(out_dir, params, hidden_given=hidden_dir is not None)
-    result.log = log
-    return result
+        status, log = _exec(engine, image, verifier["command"], {**base, "hidden": Path(hidden_dir) if hidden_dir else None,
+                                                                "prep": prep, "work": work, "out": out_dir},
+                            frozenset({"out"}), verifier["timeout_minutes"], params)
+        if status == "timeout":
+            return Result("FAULT", f"the verifier exceeded its {verifier['timeout_minutes']}-minute timeout", log=log)
+        if status != "ok":
+            return Result("FAULT", f"the verifier could not finish ({_describe(status)})", log=log)
+        result = read_verdict(out_dir, params, hidden_given=hidden_dir is not None)
+        result.log = log
+        return result
+
+
+def _describe(status: str) -> str:
+    kind, _, detail = status.partition(":")
+    return {"exit": f"exit code {detail}", "docker": f"docker exit {detail}", "error": detail}.get(kind, status)
 
 
 def main(argv: list[str] | None = None) -> int:

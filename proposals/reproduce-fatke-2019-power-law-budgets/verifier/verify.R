@@ -1,22 +1,25 @@
-# Verifier for reproduce-fatke-2019-power-law-budgets (reproducible-computation).
+# Judge for reproduce-fatke-2019-power-law-budgets (reproducible-computation).
 #
-# 1. Copies the deposited data and the submission into a writable work directory.
-# 2. Installs the submission's vendored R packages offline (vendor/, order in vendor/ORDER).
-# 3. Runs `Rscript run.R` (time limit), which must write table1.csv and table2.csv
-#    in the original format.
-# 4. Compares them with the authors' deposited tables (reference/):
-#    - deterministic values (n, n_tail exactly; median, sigma, x_max, x_min,
-#      alpha and all of table 2 within 0.002, i.e. the printed 3 decimals);
-#    - bootstrap standard errors within 30 % relative, bootstrap p within 0.07.
-# 5. Runs again with the last 5 years removed from the data and checks that n,
-#    median, sigma and x_max follow the data (recomputed here).
+# Stages (docs/CONTRACTS.md, "Stages"):
+#   prepare.R    trusted: builds the perturbed data (the last 5 years removed)
+#   run_stage.R  untrusted: installs the vendored packages and runs run.R twice, in /work
+#   verify.R     this file: reads what /work holds, as plain data, and decides. It never
+#                runs or loads anything from the submission.
+#
+# The judge compares table1.csv and table2.csv of the first run with the authors' deposited
+# tables (reference/):
+#   - deterministic values (n, n_tail exactly; median, sigma, x_max, x_min, alpha and all of
+#     table 2 within 0.002, i.e. the printed 3 decimals);
+#   - bootstrap standard errors within 30 % relative, bootstrap p within 0.07.
+# The second run, on data without the last 5 years, must follow the data: n, median, sigma
+# and x_max are recomputed here.
 
 env <- function(name, default) { v <- Sys.getenv(name); if (nzchar(v)) v else default }
 PROBLEM <- env("US_PROBLEM", "/problem")
 SUBMISSION <- env("US_SUBMISSION", "/submission")
 DATA <- env("US_DATA", "/data")
+WORK <- env("US_WORK", "/work")
 OUT <- env("US_OUT", "/out")
-RUN_TIMEOUT <- 120 * 60
 DET_TOL <- 0.002
 SE_REL_TOL <- 0.30
 P_TOL <- 0.07
@@ -37,35 +40,19 @@ verdict <- function(pass, summary, score = NULL) {
 tail_of <- function(path, n = 8) if (file.exists(path)) paste(utils::tail(readLines(path, warn = FALSE), n), collapse = " | ") else ""
 
 if (!file.exists(file.path(SUBMISSION, "run.R"))) verdict(FALSE, "run.R not found in the submission")
-lib <- file.path(tempdir(), "rlib"); dir.create(lib)
-sub_files <- setdiff(list.files(SUBMISSION, full.names = TRUE), file.path(SUBMISSION, "vendor"))
+if (file.exists(file.path(WORK, "install_failed.txt")))
+  verdict(FALSE, substr(paste(readLines(file.path(WORK, "install_failed.txt"), n = 1, warn = FALSE), collapse = " "), 1, 600))
 OUTPUTS <- c("table1.csv", "table2.csv")
 
-vendor <- file.path(SUBMISSION, "vendor")
-if (dir.exists(vendor)) {
-  order_file <- file.path(vendor, "ORDER")
-  pkgs <- if (file.exists(order_file)) trimws(readLines(order_file, warn = FALSE)) else list.files(vendor, pattern = "\\.tar\\.gz$")
-  for (p in pkgs[nzchar(pkgs)]) {
-    log <- file.path(tempdir(), "install.log")
-    rc <- system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-docs", "--no-html", paste0("--library=", lib),
-                  shQuote(file.path(vendor, p))), stdout = log, stderr = log, env = paste0("R_LIBS=", lib))
-    if (rc != 0) verdict(FALSE, sprintf("vendored package %s failed to install offline: %s", p, tail_of(log)))
-  }
-}
-
-run_in <- function(dir, prepare = NULL) {
-  dir.create(dir)
-  file.copy(list.files(DATA, full.names = TRUE), dir, recursive = TRUE)
-  file.copy(sub_files, dir, recursive = TRUE, overwrite = TRUE)
-  unlink(file.path(dir, OUTPUTS))  # never accept pre-written results
-  if (!is.null(prepare)) prepare(dir)
-  log <- file.path(tempdir(), paste0(basename(dir), ".log"))
-  owd <- setwd(dir)
-  rc <- system2(file.path(R.home("bin"), "Rscript"), "run.R", stdout = log, stderr = log,
-                env = paste0("R_LIBS=", lib), timeout = RUN_TIMEOUT)
-  setwd(owd)
-  if (rc != 0) verdict(FALSE, sprintf("run.R failed in %s (exit %s): %s", basename(dir), rc, tail_of(log)))
-  for (f in OUTPUTS) if (!file.exists(file.path(dir, f))) verdict(FALSE, sprintf("run.R did not write %s", f))
+# The directory of a run in /work, or a rejection if it did not finish or did not write the tables.
+run_result <- function(name, label) {
+  rc_file <- file.path(WORK, paste0(name, ".rc"))
+  rc <- suppressWarnings(as.integer(if (file.exists(rc_file)) readLines(rc_file, n = 1, warn = FALSE) else NA))
+  if (is.na(rc)) verdict(FALSE, sprintf("run.R did not finish %s", label))
+  if (rc == 124L) verdict(FALSE, sprintf("run.R exceeded its time limit %s", label))
+  if (rc != 0L) verdict(FALSE, sprintf("run.R failed %s(exit %s): %s", label, rc, tail_of(file.path(WORK, paste0(name, ".log")))))
+  dir <- file.path(WORK, name)
+  for (f in OUTPUTS) if (!file.exists(file.path(dir, f))) verdict(FALSE, sprintf("run.R did not write %s %s", f, label))
   dir
 }
 
@@ -78,7 +65,7 @@ num <- function(x) suppressWarnings(as.numeric(gsub("[()]", "", x)))
 
 ref1 <- read_tab(file.path(PROBLEM, "reference", "table1.csv"))
 ref2 <- read_tab(file.path(PROBLEM, "reference", "table2.csv"))
-w1 <- run_in(file.path(tempdir(), "work"))
+w1 <- run_result("w1", "")
 got1 <- tryCatch(read_tab(file.path(w1, "table1.csv")), error = function(e) NULL)
 got2 <- tryCatch(read_tab(file.path(w1, "table2.csv")), error = function(e) NULL)
 if (is.null(got1) || !identical(dim(got1$body), dim(ref1$body))) verdict(FALSE, "table1.csv does not have the original layout (header + 3 rows, 12 columns)")
@@ -110,11 +97,9 @@ for (i in seq_len(nrow(ref2$body))) for (j in 2:7) {
 if (length(problems) > 0)
   verdict(FALSE, sprintf("%d values differ beyond tolerance; first: %s", length(problems), paste(utils::head(problems, 3), collapse = "; ")))
 
-# Perturbation run: drop the last 5 years. n, median, sigma and x_max must follow the data.
-w2 <- run_in(file.path(tempdir(), "work2"), function(dir) {
-  b <- utils::read.csv(file.path(dir, "budget.csv"))
-  utils::write.csv(utils::head(b, -5), file.path(dir, "budget.csv"), row.names = FALSE)
-})
+# Perturbation run: the last 5 years were dropped by the prepare stage. n, median, sigma and
+# x_max must follow the data.
+w2 <- run_result("w2", "on perturbed data ")
 b <- utils::head(utils::read.csv(file.path(DATA, "budget.csv")), -5)
 p1 <- tryCatch(read_tab(file.path(w2, "table1.csv")), error = function(e) NULL)
 if (is.null(p1)) verdict(FALSE, "on perturbed data, table1.csv is unreadable")

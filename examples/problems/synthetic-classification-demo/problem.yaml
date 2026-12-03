@@ -38,6 +38,7 @@ contract:
     path: verifier
     command: ["python", "/verifier/verify.py"]
     timeout_minutes: 5
+    runs_submission_code: false
   failing_example: examples/failing
   metric:
     name: accuracy

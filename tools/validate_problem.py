@@ -138,6 +138,15 @@ def validate_dir(problem_dir: Path, root: Path, params: dict, schema_validator, 
             target = inside(problem_dir, contract[key])
             if target is None or not target.exists():
                 report.error(yaml_path, f"contract.{key}: {label} '{contract[key]}' not found in the problem directory")
+    verifier = contract["verifier"]
+    if "run" not in verifier and verifier.get("runs_submission_code") is not False:
+        report.error(yaml_path, "contract.verifier needs a 'run' stage, which is where submitted code executes apart from the judge; "
+                                "only a verifier that never executes the submission may say 'runs_submission_code: false' instead")
+    if "run" in verifier and verifier.get("runs_submission_code") is False:
+        report.error(yaml_path, "contract.verifier cannot have a 'run' stage and 'runs_submission_code: false'")
+    budget = verifier["timeout_minutes"] + sum(verifier[s]["timeout_minutes"] for s in ("prepare", "run") if s in verifier)
+    if budget > contracts["max_timeout_minutes"]:
+        report.error(yaml_path, f"the stages' time limits add up to {budget} minutes, more than {contracts['max_timeout_minutes']}")
     verifier_dir = inside(problem_dir, contract["verifier"]["path"])
     if verifier_dir is None or not verifier_dir.is_dir():
         report.error(yaml_path, f"contract.verifier.path: directory '{contract['verifier']['path']}' not found")

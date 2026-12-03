@@ -70,6 +70,20 @@ else.
 2. Run **Actions → status → Run workflow**. When there is nothing to change,
    it says so and does nothing.
 
+## Dependencies
+
+The workflows install from `tools/requirements.lock`, which pins every package,
+including the transitive ones, to a hash (`pip install --require-hashes`).
+`tools/requirements.txt` lists only the direct dependencies. To update, change
+`requirements.txt`, then regenerate the lock for Linux x86-64 and Python 3.12:
+
+```
+pip download -r tools/requirements.txt -d wheels --platform manylinux2014_x86_64     --python-version 3.12 --implementation cp --only-binary=:all:
+```
+
+and write each wheel's name, version and `sha256` into the lock (drop
+`colorama`, which only Windows needs).
+
 ## Switching it off
 
 Delete the `BOT_CLIENT_ID` variable. The admit workflow then skips itself, and

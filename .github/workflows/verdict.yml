@@ -1,14 +1,21 @@
 # Trusted verdict on a solution pull request.
 #
-# Security model (see docs/CONTRACTS.md, "Two workflows"):
+# Security model (see docs/CONTRACTS.md, "Two workflows" and "Stages"):
 # - Runs on pull_request_target, so the workflow, the tools and the problem's
 #   verifier all come from the BASE branch. Code from the pull request is never
 #   executed on the runner.
+# - Two jobs, so that the job that runs submitted code never holds anything worth
+#   stealing: `verify` has a read-only token and no App key, and hands over only
+#   an exit code and a Markdown report; `publish` holds the write token and the
+#   App key and never runs anything from the pull request or from the verifier.
 # - From the pull request, only the files of the single submission directory are
 #   checked out, as data. Symlinks are rejected before anything runs.
-# - The submission is evaluated by the problem's verifier inside an offline,
-#   read-only, unprivileged container. Secrets are never passed to it.
+# - The submission is executed by the problem's run stage inside an offline,
+#   read-only, unprivileged container that has no way to write the verdict; a
+#   separate judge container reads what it left. Secrets are never passed to them.
 # - Untrusted strings reach shell steps only through environment variables.
+# - The verdict is bound to one commit: it is discarded if the pull request has
+#   moved on, and auto-merge is pinned to that commit.
 name: verdict
 
 on:
@@ -18,17 +25,21 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
 
 concurrency:
   group: verdict-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
-  verdict:
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 380
+    permissions:
+      contents: read
+    outputs:
+      malformed: ${{ steps.sub.outputs.malformed }}
+      code: ${{ steps.verdict.outputs.code }}
+      report: ${{ steps.verdict.outputs.report }}
     steps:
       - name: Check out the base branch (trusted code only)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -38,7 +49,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install -r tools/requirements.txt
+      - run: pip install --require-hashes -r tools/requirements.lock
 
       - name: Bring in the submission files, as data
         id: sub
@@ -52,19 +63,24 @@ jobs:
             echo "The pull request changed while this run started; the newer run will decide."
             exit 1
           fi
-          dir=$(python tools/ci.py submission --base "$BASE_SHA" --head "$HEAD_SHA")
+          if ! dir=$(python tools/ci.py submission --base "$BASE_SHA" --head "$HEAD_SHA"); then
+            echo "malformed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           # Reject symlinks from the tree itself, before anything is written to
           # disk: a link could point outside the submission directory.
           links=$(git ls-tree -r "$HEAD_SHA" -- "$dir" | awk -F'\t' '$1 ~ /^120000 /{print $2}')
           if [ -n "$links" ]; then
-            echo "::error::symbolic links are not allowed: $links"
-            exit 1
+            echo "::error::symbolic links are not allowed"
+            echo "malformed=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-          git checkout "$HEAD_SHA" -- "$dir"
+          git --literal-pathspecs checkout "$HEAD_SHA" -- "$dir"
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
 
       - name: Run the verifier
         id: verdict
+        if: steps.sub.outputs.malformed != 'true'
         env:
           SUB: ${{ steps.sub.outputs.dir }}
           HIDDEN_DATA_REPO: ${{ vars.HIDDEN_DATA_REPO }}
@@ -74,13 +90,48 @@ jobs:
           args=()
           if [ -n "$HIDDEN_DATA_REPO" ]; then args+=(--hidden-repo "$HIDDEN_DATA_REPO"); fi
           python tools/ci.py verify "$SUB" --engine docker --trusted --report-dir report "${args[@]}"
-          echo "code=$?" >> "$GITHUB_OUTPUT"
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          if [ -f report/report.md ]; then
+            echo "report=$(base64 -w0 report/report.md)" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    needs: verify
+    # Not when the run was cancelled (a newer push replaced it) or the job crashed.
+    if: ${{ !cancelled() && needs.verify.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      CODE: ${{ needs.verify.outputs.code }}
+      MALFORMED: ${{ needs.verify.outputs.malformed }}
+      REPORT: ${{ needs.verify.outputs.report }}
+    steps:
+      - name: Discard the verdict if the pull request has moved on
+        id: current
+        run: |
+          now=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefOid --jq .headRefOid)
+          if [ "$now" != "$HEAD_SHA" ]; then
+            echo "The pull request has new commits; this verdict is for $HEAD_SHA and is discarded."
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Explain a malformed pull request
+        if: steps.current.outputs.stale != 'true' && env.MALFORMED == 'true'
+        run: |
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "No verdict: a solution pull request must add files under exactly one \`solutions/<problem-id>/<submission-id>/\` directory, with no symbolic links, and change nothing else. See CONTRIBUTING.md."
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --disable-auto || true
+          exit 1
 
       - name: Publish the verdict
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          CODE: ${{ steps.verdict.outputs.code }}
+        if: steps.current.outputs.stale != 'true' && env.MALFORMED != 'true'
         run: |
           case "$CODE" in
             0) label=verified ;;
@@ -92,37 +143,32 @@ jobs:
           gh label create fault --color bf8700 --description "Verifier or infrastructure fault" --force --repo "$GITHUB_REPOSITORY"
           gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --remove-label verified --remove-label rejected --remove-label fault || true
           gh pr edit "$PR" --repo "$GITHUB_REPOSITORY" --add-label "$label"
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report/report.md
-          test "$CODE" = 0
+          if [ -n "$REPORT" ]; then
+            printf '%s' "$REPORT" | base64 -d > report.md
+          else
+            printf '### ⚠️ Trusted verdict: FAULT\n\nThe verification produced no report. A maintainer will look into it.\n' > report.md
+          fi
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file report.md
+          if [ "$CODE" != 0 ]; then
+            # A verdict that is not a pass must not leave an earlier auto-merge in place.
+            gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --disable-auto || true
+            exit 1
+          fi
 
       # GOVERNANCE.md: a verified solution merges automatically; the 14-day
-      # challenge window is the safeguard. Auto-merge still waits for the checks
-      # the ruleset requires, and GitHub cancels it if someone without write
-      # access pushes new commits (the verdict then runs again).
+      # challenge window is the safeguard. Auto-merge waits for the checks the
+      # ruleset requires and is pinned to the commit that was verified: if the
+      # pull request changes in any way, GitHub refuses the merge.
       - name: Token of the project's GitHub App (if configured)
         id: app
-        if: always() && vars.BOT_CLIENT_ID != '' && steps.verdict.outcome == 'success'
+        if: steps.current.outputs.stale != 'true' && env.MALFORMED != 'true' && env.CODE == '0' && vars.BOT_CLIENT_ID != ''
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
         with:
           client-id: ${{ vars.BOT_CLIENT_ID }}
           private-key: ${{ secrets.BOT_PRIVATE_KEY }}
       - name: Merge automatically if verified
-        if: always() && steps.app.outputs.token != ''
+        if: steps.app.outputs.token != ''
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          PR: ${{ github.event.pull_request.number }}
-          CODE: ${{ steps.verdict.outputs.code }}
         run: |
-          if [ "$CODE" = 0 ]; then
-            gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --auto --merge
-          else
-            gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --disable-auto || true
-          fi
-
-      - name: Explain a malformed pull request
-        if: failure() && steps.sub.outcome == 'failure'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "No verdict: a solution pull request must add files under exactly one \`solutions/<problem-id>/<submission-id>/\` directory and change nothing else. See CONTRIBUTING.md."
+          gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --auto --merge --match-head-commit "$HEAD_SHA"

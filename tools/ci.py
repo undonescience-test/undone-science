@@ -77,7 +77,7 @@ def self_test(problem_dir: Path, engine: str, mirrors: list[Path], hidden_archiv
     doc = load_yaml(problem_dir / "problem.yaml")
     failing = problem_dir / doc["contract"]["failing_example"]
     is_benchmark = doc["contract"]["type"] == "benchmark"
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         try:
             fetch_data.fetch(problem_dir, tmp / "data", mirrors)
@@ -123,7 +123,7 @@ def verify(
     problem_dir = Path(root).resolve() / "problems" / submission_dir.parent.name
     doc = load_yaml(problem_dir / "problem.yaml")
     report["problem"] = doc["id"]
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         try:
             fetch_data.fetch(problem_dir, tmp / "data", mirrors)
@@ -147,19 +147,25 @@ def verify(
     return report
 
 
+def _plain(text: object, limit: int) -> str:
+    """Text that came from a submission or a verifier, made safe to show in a comment: no control
+    characters, no backticks (so it cannot close a code span or block), and a length cap."""
+    text = "".join(ch if ch.isprintable() or ch == "\n" else " " for ch in str(text))
+    return text.replace("`", "'")[:limit]
+
+
 def render_markdown(report: dict, trusted: bool) -> str:
     icon = {"PASS": "✅", "FAIL": "❌", "FAULT": "⚠️", "NOT_SCORED": "ℹ️"}.get(report["outcome"], "")
     stage = "Trusted verdict" if trusted else "Preliminary check (untrusted, no hidden data)"
-    message = report["message"].replace("`", "'")
     lines = [
-        f"### {icon} {stage}: {report['outcome']}",
+        f"### {icon} {stage}: {_plain(report['outcome'], 20)}",
         "",
-        f"- Problem: `{report['problem'] or '?'}`",
-        f"- Submission: `{report['submission']}`",
+        f"- Problem: `{_plain(report['problem'] or '?', 100)}`",
+        f"- Submission: `{_plain(report['submission'], 200)}`",
     ]
     if report.get("score") is not None:
-        lines.append(f"- Score: `{report['score']}`")
-    lines += ["", "```", message, "```"]
+        lines.append(f"- Score: `{_plain(report['score'], 40)}`")
+    lines += ["", "```", _plain(report["message"], 2000), "```"]
     if trusted and report["outcome"] == "PASS":
         lines += ["", "Once merged, the problem becomes **verified** and the challenge window opens (GOVERNANCE.md)."]
     if report["outcome"] == "FAULT":
@@ -252,8 +258,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if all_ok else 1
 
     if args.cmd == "verify":
-        report = verify(args.submission_dir, args.root, args.engine, args.mirror, args.hidden_archive,
-                        args.hidden_repo, trusted=args.trusted)
+        try:
+            report = verify(args.submission_dir, args.root, args.engine, args.mirror, args.hidden_archive,
+                            args.hidden_repo, trusted=args.trusted)
+        except Exception as exc:  # noqa: BLE001 - a crash is the infrastructure's fault, never a rejection
+            print(f"internal error: {type(exc).__name__}: {exc}", file=sys.stderr)
+            report = {"submission": args.submission_dir.as_posix(), "problem": None, "outcome": "FAULT",
+                      "message": "the verification tooling crashed (see the workflow log)", "score": None}
         markdown = render_markdown(report, args.trusted)
         if args.report_dir:
             args.report_dir.mkdir(parents=True, exist_ok=True)

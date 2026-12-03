@@ -78,7 +78,11 @@ A proposal is a pull request that adds `proposals/<id>/` (see
 
 **How to approve.** Approve with a GitHub review, or, on an admission issue,
 with a comment that starts with `APPROVE:`. Include `difficulty: N`, a number
-from 1 to 10.
+from 1 to 10. On a proposal pull request, an approval counts for one commit
+only: a review is tied to the commit it was given on, a comment must name it
+(`commit: <sha>`), and a new push needs new approvals. The pull request must
+change nothing outside `proposals/<id>/`, and be opened by the proposer named in
+`problem.yaml`.
 
 On admission the directory moves to `problems/<id>/` with `status: open` and a
 **difficulty**: the median of the suggestions, with halves rounded up. From
