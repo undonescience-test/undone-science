@@ -59,9 +59,20 @@ CHANGES.md     every change, its reason, and the package versions used
 | Values | Tolerance |
 |---|---|
 | `n` and `n_tail` | exact |
-| median, σ, x_max, x_min, α, and every value of table 2 | within 0.002, i.e. the printed 3 decimals |
+| median, σ, x_max, x_min, α, and every value of table 2 except those in the next row | within 0.002, i.e. the printed 3 decimals |
+| table 2, log-normal row, Outlays and Domestic (statistic and p value) | within 0.015 |
 | bootstrap standard errors, shown in parentheses | within 30 % relative |
 | bootstrap p values | within 0.07 |
+
+**Why the log-normal comparison has a wider tolerance.** For Outlays and
+Domestic the log-normal fit does not converge: `optim` stops at its iteration
+limit, and the likelihood still improves as the log-mean goes down. Where it
+stops, and so the third decimal of the comparison, is not stable. Moving the
+starting point by about one part in 10¹⁰ gives test statistics from 0.066 to
+0.075 for Outlays (published: 0.072) and from 0.065 to 0.073 for Domestic
+(published: 0.069). In 16,000 such fits, with perturbations of several sizes,
+the largest distance from the published values was 0.0085. The conclusion does
+not change within this range: p stays near 0.94.
 
 **Perturbation run.** It then runs your script again with the last five years
 removed from `budget.csv`, and checks that n, median, σ and x_max follow the
