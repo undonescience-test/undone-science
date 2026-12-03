@@ -11,7 +11,9 @@ statement: >-
   run, offline, in the pinned environment rocker/r-ver 4.4.2, changing as
   little as possible, so that it regenerates table1.csv and table2.csv matching
   the deposited originals (deterministic values to their printed 3 decimals,
-  bootstrap values within statistical tolerance), and document every change.
+  except the log-normal comparison for Outlays and Domestic, which must be
+  within 0.015 because that fit does not converge; bootstrap values within
+  statistical tolerance), and document every change.
 
 why_it_matters:
   impact: >-
