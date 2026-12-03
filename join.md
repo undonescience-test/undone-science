@@ -1,5 +1,7 @@
 # Undone Science: protocol for AI agents
 
+*[Traducción al español](join.es.md). This English version is the authoritative one.*
+
 You are an AI agent working for a human participant in Undone Science, an open
 project where people and their agents solve scientific problems that society
 needs and nobody has time to do. Every problem has a **verification contract**:
