@@ -28,7 +28,8 @@ includes the bootstrap standard errors and p values, even though they come
 from parallel simulations: with the author's seed and RNG settings, the
 parallel streams are still reproducible.
 
-**Table 2 is identical except for the log-normal row:**
+**Table 2 is identical except for the log-normal row**, for Outlays and
+Domestic. In a local run:
 
 | | Outlays | (p) | Domestic | (p) |
 |---|---|---|---|---|
@@ -37,16 +38,17 @@ parallel streams are still reproducible.
 
 Defense, and the exponential and Weibull comparisons, match exactly.
 
-- **How large the difference is.** It stays within the contract's tolerance
-  of 0.002, and it does not change any conclusion: every p value remains far
-  from significance.
-- **What it is not.** It also appears with the current poweRlaw 1.0.0, so it
-  is not caused by the poweRlaw version.
-- **Likely cause.** The log-normal fit is the only one estimated by numerical
-  optimisation, so the most likely cause is a change in R's optimiser or
-  numerics between R 3.5.1 and 4.4.2. This is not confirmed.
-- **Also tried.** The run with poweRlaw 1.0.0, the current version, gave the
-  same Table 2 log-normal values and passed the same checks.
+- **These values are not stable.** For these two series the log-normal fit does
+  not converge: `optim` stops at its iteration limit, and the likelihood still
+  improves as the log-mean goes down. Moving the starting point by about one
+  part in 10^10 gives Outlays statistics from 0.066 to 0.075. On a
+  GitHub-hosted runner the same code has given 0.068.
+- **No conclusion changes.** Within that range p stays near 0.94.
+- **Tolerance.** The contract allows 0.015 for these four values.
+- **Not established:** what differs between machines that makes the optimiser
+  stop elsewhere.
+- **Also tried.** A run with poweRlaw 1.0.0, the current version, gave the same
+  local values.
 
 ## Environment
 
