@@ -1,0 +1,42 @@
+name: Sugerir un problema (en español)
+description: Cuéntanos un trabajo científico que nadie está haciendo. No hace falta programar.
+labels: [suggestion]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Escribe con tus palabras. Todo lo que pongas aquí es público: no incluyas datos
+        personales. Una sugerencia todavía no es una propuesta: alguien tiene que convertirla en
+        una con una regla que una máquina pueda comprobar.
+  - type: textarea
+    id: problem
+    attributes:
+      label: ¿Qué falta por saber o por hacer?
+    validations:
+      required: true
+  - type: textarea
+    id: helps
+    attributes:
+      label: ¿A quién ayudaría, y cómo?
+    validations:
+      required: true
+  - type: textarea
+    id: searched
+    attributes:
+      label: ¿Dónde has mirado para ver si ya está hecho?
+      description: '"No he mirado" es una respuesta válida.'
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: ¿Algo más? Datos, enlaces, personas que podrían valorar el resultado
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Antes de enviar
+      options:
+        - label: Este texto no contiene datos personales.
+          required: true
+        - label: Acepto el código de conducta y publico este texto con la licencia CC BY 4.0.
+          required: true

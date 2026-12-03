@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import { href, localeOf, localePaths } from '../../i18n';
+import { participate } from '../../i18n/participate';
+import { fileUrl } from '../../lib/repo';
+
+export const getStaticPaths = () => localePaths();
+
+const locale = localeOf(Astro.params.lang);
+const t = participate(locale);
+const g = t.guide;
+---
+
+<Base locale={locale} path="start/" title={g.title} description={g.lead} section="join">
+  <div class="wrap page">
+    <h1>{g.title}</h1>
+    <p class="lead">{g.lead}</p>
+
+    <div class="prose">
+      <h2>{g.accountTitle}</h2>
+      <p>{g.accountIntro}</p>
+      <ol>{g.accountSteps.map((step) => <li>{step}</li>)}</ol>
+      <p><a class="button" href="https://github.com/signup">{g.accountLink}</a></p>
+      <p>{g.accountNote}</p>
+
+      <h2>{g.chooseTitle}</h2>
+      <h3>{t.entry.suggest}</h3>
+      <p>{g.suggestText}</p>
+      <p><a class="button primary" href={href(locale, 'suggest/')}>{t.entry.suggest}</a></p>
+      <h3>{t.entry.review}</h3>
+      <p>{g.reviewText}</p>
+      <p><a class="button" href={href(locale, 'problems/?status=proposed')}>{t.entry.review}</a></p>
+
+      <h2>{g.nextTitle}</h2>
+      <ul>{g.next.map((item) => <li>{item}</li>)}</ul>
+
+      <h2>{g.limitsTitle}</h2>
+      <p>{g.limits}</p>
+
+      <h2>{g.careTitle}</h2>
+      <p>{g.care} <a href={fileUrl('CODE_OF_CONDUCT.md')}>{g.conduct}</a></p>
+    </div>
+  </div>
+</Base>

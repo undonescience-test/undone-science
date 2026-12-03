@@ -1,0 +1,42 @@
+{
+  "spain-ica-reference-implementation": {
+    "en": {
+      "what": "Write a small, open program that works out the Air Quality Index category (from good to extremely unfavourable) from a station's hourly measurements, following the Spanish rules. It uses measured data only and does not fill gaps with model data.",
+      "solved": "The program must give exactly the expected result in every test case published with the problem."
+    },
+    "es": {
+      "what": "Escribir un programa pequeño y abierto que calcule la categoría del Índice de Calidad del Aire (de buena a extremadamente desfavorable) a partir de las mediciones horarias de una estación, según la normativa española. Usa solo datos medidos y no rellena huecos con datos de modelo.",
+      "solved": "El programa tiene que dar exactamente el resultado esperado en todos los casos de prueba publicados con el problema."
+    }
+  },
+  "reproduce-mauerer-2019-party-intercepts": {
+    "en": {
+      "what": "A political science article published its data and code, but the code no longer ran when others tried it. Repair it with as few changes as possible and explain each one.",
+      "solved": "The repaired code must produce the article's first table again, with the same numbers up to a very small margin."
+    },
+    "es": {
+      "what": "Un artículo de ciencia política publicó sus datos y su código, pero el código fallaba cuando otros intentaron ejecutarlo. Hay que arreglarlo con los mínimos cambios posibles y explicar cada uno.",
+      "solved": "El código arreglado tiene que volver a producir la primera tabla del artículo, con los mismos números salvo un margen muy pequeño."
+    }
+  },
+  "reproduce-fatke-2019-power-law-budgets": {
+    "en": {
+      "what": "An article about U.S. government spending published its data and code, but the code no longer ran when others tried it. Repair the main analysis with as few changes as possible and explain each one.",
+      "solved": "The repaired code must produce the article's two main tables again. Fixed numbers must match closely; numbers that come from random resampling are allowed a wider margin."
+    },
+    "es": {
+      "what": "Un artículo sobre el gasto público de EE. UU. publicó sus datos y su código, pero el código fallaba cuando otros intentaron ejecutarlo. Hay que arreglar el análisis principal con los mínimos cambios posibles y explicar cada uno.",
+      "solved": "El código arreglado tiene que volver a producir las dos tablas principales del artículo. Las cifras fijas deben coincidir casi exactamente; las que salen de remuestreos al azar tienen más margen."
+    }
+  },
+  "hoerzer-2014-frozen-weights": {
+    "en": {
+      "what": "An article says that a simulated network of neurons learns to produce a repeating signal and keeps producing it after it stops learning. A request to replicate this has been open since 2016. Implement the article's learning rule and check whether it works.",
+      "solved": "In 10 new simulations, the network must keep producing the signal after learning stops: with a small typical error, and still on target at the end in at least 6 of the 10."
+    },
+    "es": {
+      "what": "Un artículo afirma que una red de neuronas simulada aprende a generar una señal repetitiva y la sigue generando cuando deja de aprender. Desde 2016 hay una petición abierta para replicarlo. Hay que programar la regla de aprendizaje del artículo y comprobar si funciona.",
+      "solved": "En 10 simulaciones nuevas, la red tiene que seguir generando la señal después de dejar de aprender: con un error típico pequeño y manteniéndola al final en al menos 6 de las 10."
+    }
+  }
+}

@@ -1,0 +1,149 @@
+---
+// Writes the comment a reviewer has to post, in the exact form tools/admit.py
+// reads. Nothing is sent from here: the person pastes it on GitHub.
+//
+// "APPROVE:" is only offered to people who say they are established reviewers.
+// "OBJECTION:" is offered to everyone for ethics, and for any ground on the seed
+// problems (GOVERNANCE.md, "Seed problems"); otherwise it is a plain comment.
+import Base from '../../../../layouts/Base.astro';
+import Command from '../../../../components/Command.astro';
+import { href, langParam, LOCALES, localeOf, localised } from '../../../../i18n';
+import { participate } from '../../../../i18n/participate';
+import plain from '../../../../i18n/plain.json';
+import { allProblems, discussionUrl, isSeed, type Problem } from '../../../../lib/repo';
+
+export function getStaticPaths() {
+  return allProblems()
+    .filter((p) => p.status === 'proposed')
+    .flatMap((problem) => LOCALES.map((l) => ({ params: { lang: langParam(l), id: problem.id }, props: { problem } })));
+}
+
+const { problem } = Astro.props as { problem: Problem };
+const locale = localeOf(Astro.params.lang);
+const t = participate(locale);
+const r = t.review;
+const text = localised(problem, locale);
+const simple = (plain as Record<string, Record<string, { what: string; solved: string }>>)[problem.id]?.[locale];
+const seed = isSeed(problem);
+---
+
+<Base locale={locale} path={`problems/${problem.id}/review/`} title={`${r.title}: ${text.title}`} description={r.lead} section="problems">
+  <div class="wrap page">
+    <p><a href={href(locale, `problems/${problem.id}/`)}>← {r.full}</a></p>
+    <h1>{r.title}</h1>
+    <p class="lead" lang={text.lang}>{text.title}</p>
+    <p>{r.lead} <a href={href(locale, 'start/')}>{t.entry.guide}</a></p>
+
+    <section class="panel summary-panel">
+      <h2>{r.what}</h2>
+      <p lang={simple ? locale : 'en'}>{simple?.what ?? problem.statement}</p>
+      <h2>{r.solved}</h2>
+      <p lang={simple ? locale : 'en'}>{simple?.solved ?? problem.contract.acceptance}</p>
+    </section>
+
+    <noscript><p class="notice">{r.noScript} <a href={discussionUrl(problem)}>{r.open}</a></p></noscript>
+
+    <form class="answers review" data-seed={seed ? 'true' : 'false'} hidden>
+      <label class="check"><input type="checkbox" name="established" /> <span>{r.established}</span></label>
+      <fieldset>
+        <legend>{r.askTitle}</legend>
+        {Object.entries(r.kinds).map(([kind, [name, help]]) => (
+          <label class="check" data-kind={kind} hidden={kind === 'approve'}>
+            <input type="radio" name="kind" value={kind} required />
+            <span><strong>{name}</strong><br />{help}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <div data-for="link" hidden>
+        <label for="link">{r.link} <span class="optional">({r.required})</span></label>
+        <input id="link" name="link" type="url" placeholder="https://" />
+      </div>
+      <div data-for="difficulty" hidden>
+        <label for="difficulty">{r.difficulty} <span class="optional">({r.required})</span></label>
+        <input id="difficulty" name="difficulty" type="number" min="1" max="10" step="1" />
+      </div>
+      <label for="text">{r.text} <span class="optional">({r.required})</span></label>
+      <textarea id="text" name="text" rows="6" required></textarea>
+      <button type="submit" class="button primary">{r.make}</button>
+    </form>
+
+    <section class="result" aria-labelledby="result-title" tabindex="-1" hidden>
+      <h2 id="result-title">{r.resultTitle}</h2>
+      <p class="notice blocks" hidden>{r.blocks}</p>
+      <Command text="" locale={locale} />
+      <ol class="thread-steps">{r.steps.map((step) => <li>{step}</li>)}</ol>
+      {!seed && <ol class="pr-steps" hidden>{r.prSteps.map((step) => <li>{step}</li>)}</ol>}
+      <p><a class="button primary" href={discussionUrl(problem)} target="_blank" rel="noopener">{r.open}</a></p>
+    </section>
+  </div>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('form.review');
+  const result = document.querySelector<HTMLElement>('.result');
+  if (form && result) {
+    const seed = form.dataset.seed === 'true';
+    const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement | RadioNodeList).value.trim();
+    const established = form.elements.namedItem('established') as HTMLInputElement;
+    const link = form.elements.namedItem('link') as HTMLInputElement;
+    const difficulty = form.elements.namedItem('difficulty') as HTMLInputElement;
+    const text = form.elements.namedItem('text') as HTMLTextAreaElement;
+    const approve = form.querySelector<HTMLLabelElement>('[data-kind="approve"]')!;
+    const output = result.querySelector<HTMLElement>('code')!;
+    output.parentElement!.removeAttribute('lang'); // the reader's own words, in any language
+
+    function update() {
+      approve.hidden = !established.checked;
+      if (!established.checked) approve.querySelector('input')!.checked = false;
+      const kind = value('kind');
+      for (const [name, input, needed] of [['link', link, kind === 'already-solved'], ['difficulty', difficulty, kind === 'approve']] as const) {
+        form!.querySelector<HTMLElement>(`[data-for="${name}"]`)!.hidden = !needed;
+        input.required = needed;
+        input.disabled = !needed; // a hidden field must not block sending
+      }
+    }
+
+    // An old comment must not outlive a changed answer.
+    form.addEventListener('change', () => {
+      update();
+      result.hidden = true;
+    });
+    form.addEventListener('input', () => (result.hidden = true));
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const body = text.value.trim();
+      if (!body) {
+        text.value = ''; // only spaces: let the browser say it is required
+        form.reportValidity();
+        return;
+      }
+      const kind = value('kind');
+      const ground = ['unclear', 'already-solved', 'trivial-or-gameable', 'ethics'].includes(kind);
+      const objection = ground && (seed || established.checked || kind === 'ethics');
+      let comment: string;
+      // admit.py takes the first "difficulty:" in the comment, so ours goes first.
+      if (kind === 'approve') comment = `APPROVE: difficulty: ${Number(difficulty.value)}\n\n${body}`;
+      else if (objection) comment = `OBJECTION: ${kind}\n\n${body}`;
+      else if (ground) comment = `Concern (${kind}):\n\n${body}`;
+      else if (kind === 'question') comment = `Question:\n\n${body}`;
+      else comment = `Looks right to me:\n\n${body}`;
+      if (kind === 'already-solved') comment += `\n\nPublished result: ${link.value.trim()}`;
+
+      output.textContent = comment;
+      result.querySelector<HTMLElement>('.blocks')!.hidden = !objection;
+      // On a pull request an approval is a GitHub review, which names the commit by itself.
+      const prSteps = result.querySelector<HTMLElement>('.pr-steps');
+      if (prSteps) {
+        prSteps.hidden = kind !== 'approve';
+        result.querySelector<HTMLElement>('.thread-steps')!.hidden = kind === 'approve';
+      }
+      result.hidden = false;
+      result.focus();
+    });
+
+    form.hidden = false;
+    update();
+  }
+</script>
