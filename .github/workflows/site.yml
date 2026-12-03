@@ -1,4 +1,5 @@
-# Builds the website (site/) from the repository and publishes it to GitHub Pages.
+# Builds the website (site/) from the repository and publishes it by pushing the
+# result to the repository that serves https://undonescience.github.io/.
 # The build runs on pull requests too, with a read-only token and no secrets.
 # Publishing happens only from main, and only once a maintainer has set the
 # repository variable SITE_PUBLISH to "true" (site/README.md).
@@ -39,38 +40,46 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm run check
-      # Ask Pages for the address it serves the site at, so links are right
-      # both under /<repository>/ and on a custom domain.
-      - name: Read the Pages address
-        id: pages
-        if: vars.SITE_PUBLISH == 'true' && github.event_name != 'pull_request'
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6.0.0
-      - name: Build
-        run: |
-          if [ -n "$PAGES_ORIGIN" ]; then export SITE_URL="$PAGES_ORIGIN" BASE_PATH="$PAGES_PATH"; fi
-          npm run build
-        env:
-          PAGES_ORIGIN: ${{ steps.pages.outputs.origin }}
-          PAGES_PATH: ${{ steps.pages.outputs.base_path }}
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5.0.0
-        if: steps.pages.outcome == 'success'
+      - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: github.event_name != 'pull_request'
         with:
+          name: site
           path: site/dist
+          include-hidden-files: true
 
+  # Runs no code from the build's dependencies: it only copies the built files.
   deploy:
     if: vars.SITE_PUBLISH == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
     concurrency:
-      group: pages
+      group: site-deploy
       cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: site
+          path: dist
+      - name: Push to the Pages repository
+        env:
+          DEPLOY_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+          TARGET: ${{ github.repository_owner }}/${{ github.repository_owner }}.github.io
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/site_key)
+          # GitHub's host keys come from its API over HTTPS, not from the first connection.
+          curl -fsS https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/site_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git clone --depth 1 "git@github.com:$TARGET.git" pages
+          cd pages
+          git rm -rqf --ignore-unmatch .
+          cp -R ../dist/. .
+          touch .nojekyll   # otherwise Pages drops the _astro directory
+          git add -A
+          if git diff --cached --quiet; then echo "The site has not changed."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "Publish $GITHUB_REPOSITORY@$GITHUB_SHA"
+          git push -q origin HEAD:main
+          rm -f ~/.ssh/site_key
