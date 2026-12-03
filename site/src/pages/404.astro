@@ -1,21 +1,5 @@
 ---
-// GitHub Pages serves one 404 page for the whole site, so it speaks both languages.
-import Base from '../layouts/Base.astro';
-import { dictionary, href, LOCALES } from '../i18n';
+import NotFound from '../components/NotFound.astro';
 ---
 
-<Base locale="en" path="" title={dictionary('en').notFound.title} alternates={false}>
-  <div class="wrap page">
-    {LOCALES.map((l, i) => {
-      const t = dictionary(l).notFound;
-      const Heading = i === 0 ? 'h1' : 'h2';
-      return (
-        <section class="block" lang={l}>
-          <Heading>{t.title}</Heading>
-          <p>{t.text}</p>
-          <p><a href={href(l)}>{t.home}</a></p>
-        </section>
-      );
-    })}
-  </div>
-</Base>
+<NotFound locale="en" />
