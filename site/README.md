@@ -52,6 +52,14 @@ the file by hand, for example
 When a rule changes in the documents, update the pages that describe it in both
 languages. Numbers taken from `parameters.yaml` update by themselves.
 
+## Articles
+
+`src/content/articles/en/<slug>.md` and `es/<slug>.md`, with the same file
+name; the build fails if one language is missing. Front matter: `title`,
+`description`, `date` and optionally `draft`. A draft is shown only by
+`npm run dev`. Until something is published there is no Articles page and no
+link to it. Links inside an article are root paths (`/es/suggest/`).
+
 ## Safety and privacy
 
 Everything in `problem.yaml` is contributor content: show it only as escaped

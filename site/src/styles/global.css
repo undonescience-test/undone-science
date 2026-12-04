@@ -116,6 +116,7 @@ nav a.lang { color: var(--accent); font-weight: 600; }
 @media (max-width: 30rem) {
   .brand img { height: 32px; }
   .bar nav { width: 100%; }
+  .bar nav .repo { display: none; } /* also linked in the footer */
   .bar nav ul { justify-content: space-between; gap: 0 0.25rem; font-size: 0.8125rem; }
 }
 

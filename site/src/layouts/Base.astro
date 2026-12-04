@@ -3,6 +3,7 @@ import '@fontsource-variable/newsreader/wght.css';
 import '@fontsource-variable/source-sans-3/wght.css';
 import '../styles/global.css';
 import { dictionary, href, LOCALES, type Locale } from '../i18n';
+import { articles } from '../lib/articles';
 import { fileUrl, REPO_URL } from '../lib/repo';
 
 interface Props {
@@ -11,7 +12,7 @@ interface Props {
   path: string;
   title?: string;
   description?: string;
-  section?: 'problems' | 'how' | 'join';
+  section?: 'problems' | 'how' | 'join' | 'articles';
   /** False for pages without a counterpart in the other language (404). */
   alternates?: boolean;
 }
@@ -22,11 +23,13 @@ const other: Locale = locale === 'en' ? 'es' : 'en';
 const asset = (file: string) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/${file}`;
 const fullTitle = title ? `${title} · ${t.meta.siteName}` : t.meta.siteName;
 const abs = (l: Locale) => new URL(href(l, path), Astro.site).href;
+const hasArticles = (await articles(locale)).length > 0;
 const nav = [
   { key: 'problems', path: 'problems/', label: t.nav.problems },
   { key: 'how', path: 'how-it-works/', label: t.nav.how },
   { key: 'join', path: 'join/', label: t.nav.join },
-] as const;
+  ...(hasArticles ? [{ key: 'articles', path: 'articles/', label: t.nav.articles }] : []),
+];
 ---
 
 <!doctype html>
@@ -75,7 +78,7 @@ const nav = [
                 <a href={href(locale, item.path)} aria-current={section === item.key ? 'page' : undefined}>{item.label}</a>
               </li>
             ))}
-            <li><a href={REPO_URL}>{t.nav.repository}</a></li>
+            <li class="repo"><a href={REPO_URL}>{t.nav.repository}</a></li>
             <li>
               <a class="lang" href={href(other, alternates ? path : '')} hreflang={t.nav.languageCode} lang={t.nav.languageCode}>{t.nav.language}</a>
             </li>
@@ -89,6 +92,7 @@ const nav = [
     <footer class="site-footer">
       <div class="wrap">
         <ul class="links">
+          <li><a href={REPO_URL}>{t.nav.repository}</a></li>
           <li><a href={fileUrl('CODE_OF_CONDUCT.md')}>{t.footer.conduct}</a></li>
           <li><a href={`${REPO_URL}/security/advisories/new`}>{t.footer.security}</a></li>
           <li><a href="mailto:undonescience@proton.me">{t.footer.contact}</a></li>

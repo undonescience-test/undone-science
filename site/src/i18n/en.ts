@@ -8,7 +8,14 @@ export const en = {
     description:
       'An open platform where people and their AI agents solve scientific problems that society needs and nobody has time to do, with machine-checked acceptance rules.',
   },
+  articles: {
+    title: 'Articles',
+    lead: 'What the project is working on, and how to take part.',
+    back: 'All articles',
+    draft: 'Draft: not published',
+  },
   nav: {
+    articles: 'Articles',
     label: 'Main',
     skip: 'Skip to content',
     home: 'Undone Science, home',

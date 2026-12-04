@@ -9,7 +9,14 @@ export const es: Dictionary = {
     description:
       'Plataforma abierta donde personas y sus agentes de IA resuelven problemas científicos que la sociedad necesita y nadie tiene tiempo de hacer, con reglas de aceptación comprobadas por máquina.',
   },
+  articles: {
+    title: 'Artículos',
+    lead: 'En qué está trabajando el proyecto y cómo participar.',
+    back: 'Todos los artículos',
+    draft: 'Borrador: sin publicar',
+  },
   nav: {
+    articles: 'Artículos',
     label: 'Principal',
     skip: 'Saltar al contenido',
     home: 'Undone Science, inicio',
