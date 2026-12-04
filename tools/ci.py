@@ -133,6 +133,7 @@ def verify(
     hidden_repo: str | None = None,
     config_root: Path | None = None,
     trusted: bool = False,
+    progress=None,
 ) -> dict:
     """Run the circuit on one submission and return a report dict.
 
@@ -167,7 +168,8 @@ def verify(
             except fetch_hidden.HiddenDataError as exc:
                 report.update(outcome="FAULT", message=f"hidden data: {exc}")
                 return report
-        result = run_verifier.run(problem_dir, submission_dir, tmp / "data", tmp / "out", hidden, engine)
+        result = run_verifier.run(problem_dir, submission_dir, tmp / "data", tmp / "out", hidden, engine,
+                                  progress=progress)
     report.update(outcome=result.outcome, message=result.message,
                   score=(result.verdict or {}).get("score"))
     return report
