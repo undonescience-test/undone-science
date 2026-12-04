@@ -2,7 +2,7 @@
 // The list is complete without JavaScript; the script below adds searching,
 // filtering and sorting, and keeps the choice in the address so it can be shared.
 import ProblemCard from './ProblemCard.astro';
-import { dictionary, localised, type Locale } from '../i18n';
+import { dictionary, localised, tagLabel, type Locale } from '../i18n';
 import type { Problem } from '../lib/repo';
 
 interface Props {
@@ -16,12 +16,12 @@ const f = t.problems.filters;
 const unique = <T,>(values: T[]) => [...new Set(values)];
 const statuses = unique(problems.map((p) => p.status));
 const contracts = unique(problems.map((p) => p.contract.type));
-const tags = unique(problems.flatMap((p) => p.tags)).sort((a, b) => a.localeCompare(b));
+const tags = unique(problems.flatMap((p) => p.tags)).sort((a, b) => tagLabel(a, locale).localeCompare(tagLabel(b, locale), locale));
 
 /** Everything the search box looks at, in both the original and the reader's language. */
 const haystack = (p: Problem) => {
   const text = localised(p, locale);
-  return [text.title, text.summary, p.title, p.statement, p.why_it_matters.impact, p.id, ...p.tags]
+  return [text.title, text.summary, text.statement.text, text.impact.text, p.title, p.statement, p.why_it_matters.impact, p.id, ...p.tags, ...p.tags.map((tag) => tagLabel(tag, locale))]
     .filter(Boolean)
     .join(' ');
 };
@@ -43,7 +43,7 @@ const haystack = (p: Problem) => {
     <span>{f.tag}</span>
     <select name="tag">
       <option value="">{f.all}</option>
-      {tags.map((tag) => <option value={tag} lang="en">{tag}</option>)}
+      {tags.map((tag) => <option value={tag}>{tagLabel(tag, locale)}</option>)}
     </select>
   </label>
   <label>

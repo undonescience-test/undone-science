@@ -113,7 +113,7 @@ export const es: Dictionary = {
   },
   problem: {
     back: 'Todos los problemas',
-    canonical: 'El enunciado y el contrato oficiales están en inglés y son los que valen. Los resúmenes en español son orientativos.',
+    canonical: 'Traducción orientativa. El enunciado y el contrato oficiales están en inglés y son los que valen.',
     statement: 'Enunciado',
     matters: 'Por qué importa',
     beneficiaries: 'A quién ayuda',

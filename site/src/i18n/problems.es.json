@@ -1,18 +1,88 @@
 {
   "spain-ica-reference-implementation": {
     "title": "Implementación de referencia, abierta y probada, del Índice de Calidad del Aire (ICA) de España",
-    "summary": "Escribir un módulo de Python que calcule el Índice de Calidad del Aire a partir de las mediciones horarias de una estación, según la normativa vigente, dejando por escrito las decisiones en los puntos que la norma no concreta. Usa solo datos medidos: no rellena los huecos con datos de modelo, como sí hace el índice oficial."
+    "summary": "Escribir un módulo de Python que calcule el Índice de Calidad del Aire a partir de las mediciones horarias de una estación, según la normativa vigente, dejando por escrito las decisiones en los puntos que la norma no concreta. Usa solo datos medidos: no rellena los huecos con datos de modelo, como sí hace el índice oficial.",
+    "statement": "Escribir un módulo de Python, ica.py, que calcule el Índice Nacional de Calidad del Aire (ICA) de España a partir de las mediciones horarias de una estación, según la Orden TEC/351/2019, modificada por la Resolución de 2 de septiembre de 2020 (BOE-A-2020-10426), y según las convenciones de README.md para los puntos que la norma deja abiertos. El módulo debe ofrecer classify(pollutant, concentration), que devuelve el nombre de la categoría o None, y compute(hours), que devuelve la categoría de cada contaminante y el índice de la estación para la última hora de una lista cronológica de mediciones horarias. El relleno de huecos con datos modelizados de CAMS queda fuera.",
+    "acceptance": "Pasan todos los casos de tests/cases.json: classify(pollutant, concentration) y compute(hours) devuelven exactamente los valores esperados (nombres de categoría, None o «sin datos»), y classify lanza ValueError ante un contaminante desconocido. Los casos cubren todos los límites de banda de cada contaminante, el redondeo, los valores no válidos y erróneos, las ventanas de las medias móviles y sus umbrales de completitud, y la regla del peor contaminante.",
+    "impact": "El ICA es el índice con el que el Gobierno de España informa de lo saludable que es el aire. Solo se publica como un mapa en directo de las últimas 48 horas, y quienes proponen el problema no encontraron ninguna implementación abierta de la metodología de 2020. Los grupos ciudadanos de calidad del aire, periodistas e investigadores que quieren calcular el índice para periodos pasados, para sus propios sensores o para otras estaciones tienen que reimplementarlo a mano a partir de una norma que no especifica el redondeo, la completitud de los datos ni el tratamiento de los valores erróneos. Una implementación de referencia pequeña, abierta y probada, con esas decisiones por escrito, permite comparar y auditar los resultados.",
+    "beneficiaries": [
+      {
+        "name": "Grupos ciudadanos de vigilancia de la calidad del aire y organizaciones ecologistas en España",
+        "how_it_helps": "Calcular el índice oficial sobre datos históricos y sobre sus propios sensores con una herramienta común y probada."
+      },
+      {
+        "name": "Periodistas de datos e investigadores",
+        "how_it_helps": "Valores del ICA reproducibles para informes y estudios, en lugar de capturas del mapa oficial."
+      }
+    ],
+    "prior_art": "La metodología está definida en la Orden TEC/351/2019 y su anexo, actualizado en 2020 (bandas para SO2, PM2,5, PM10, O3 y NO2; valores horarios para NO2 y SO2, media móvil de 8 horas para O3 y de 24 horas para las partículas; el peor contaminante fija el índice). El MITECO publica el índice en su mapa web. Las búsquedas en GitHub (diciembre de 2026) solo encontraron una implementación del ICA mexicano (NADF-009-AIRE-2017), una herramienta en Node.js de 2017 anterior al índice español actual y nada que implemente la metodología española de 2020.",
+    "compute": "Segundos.",
+    "data": []
   },
   "hoerzer-2014-frozen-weights": {
     "title": "Replicar Hoerzer et al. (2014): aprendizaje hebbiano modulado por recompensa que sigue funcionando con los pesos congelados",
-    "summary": "El artículo afirma que una red recurrente aprende a generar una señal periódica y la sigue produciendo cuando deja de aprender. Un intento de replicación abierto desde 2016 no lo consiguió. Hay que implementar la regla y comprobarlo."
+    "summary": "El artículo afirma que una red recurrente aprende a generar una señal periódica y la sigue produciendo cuando deja de aprender. Un intento de replicación abierto desde 2016 no lo consiguió. Hay que implementar la regla y comprobarlo.",
+    "statement": "Hoerzer, Legenstein y Maass (2014, Cerebral Cortex 24:677-690) afirman que una red recurrente caótica de 1000 neuronas de tasa, cuya salida (readout) se realimenta a la red, aprende a generar una señal periódica (cuatro sinusoides de 1, 2, 3 y 4 Hz) con una regla hebbiana modulada por recompensa (EH) que solo recibe una señal binaria de «el rendimiento ha mejorado», y que, tras 400 s de aprendizaje, la salida sigue produciendo la señal con los pesos congelados. Un intento independiente (ReScience call-for-replication n.º 2) reprodujo el aprendizaje, pero no la fase con pesos congelados. Hay que entregar train.py, una implementación de la regla EH tal como la describen el artículo y su suplemento que, dada una red generada por el verificador, aprenda los pesos de salida en 400 s de tiempo simulado, de modo que la red congelada supere el protocolo de prueba del artículo. Los detalles de implementación que el artículo deja abiertos pueden elegirse libremente dentro de las restricciones de README.md, y deben documentarse.",
+    "acceptance": "En 10 ensayos, cada uno con una red y una semilla que el verificador sortea al ejecutarse, train.py aprende durante 400 s de tiempo simulado y devuelve los pesos de salida, el sesgo y el estado final de la red. Después el verificador simula 500 s de prueba con pesos congelados, sin ruido de exploración y con ruido de estado 0,05, usando las ecuaciones (1)-(3) del artículo tal como figuran en README.md, y calcula el error cuadrático medio (MSE) con corrección de deriva del artículo en cada tramo de 1 segundo. La entrega supera la prueba si la mediana entre ensayos del MSE medio de prueba es inferior a 0,01 y el MSE del último segundo es inferior a 0,01 en al menos 6 de los 10 ensayos. La tolerancia indicada es ese umbral de MSE.",
+    "impact": "El artículo es una demostración muy citada de que en circuitos recurrentes genéricos puede surgir computación compleja mediante una plasticidad biológicamente plausible, modulada por recompensa, en lugar de un maestro supervisor. Su afirmación central es que el aprendizaje converge a unos pesos fijos que siguen funcionando. Un intento de replicación planteado en 2016 no lo consiguió, y la cuestión lleva diez años abierta. Cualquiera de los dos resultados es útil: una implementación que funcione, con los detalles ausentes documentados, o indicios sólidos de que la afirmación no se sostiene tal como está descrita.",
+    "beneficiaries": [
+      {
+        "name": "Comunidad de ReScience C (call-for-replication, incidencia n.º 2)",
+        "how_it_helps": "Responde con código abierto a una petición de replicación pendiente desde 2016."
+      },
+      {
+        "name": "Investigadores en neurociencia computacional que usan aprendizaje modulado por recompensa en redes recurrentes",
+        "how_it_helps": "Una implementación abierta y probada de la regla EH que funciona con pesos congelados, o una limitación documentada."
+      }
+    ],
+    "prior_art": "Artículo original y suplemento (modelo, regla EH, parámetros, señal objetivo y MSE con corrección de deriva). La incidencia n.º 2 de ReScience C call-for-replication (abierta en 2016) informa de un aprendizaje que funciona mientras la plasticidad está activa, pero falla al congelar los pesos; sus comentarios enlazan código parcial en Python (x75/smp_base), un informe de estudiantes de la UCSD de 2014 y otros repositorios que solo reproducen la fase de aprendizaje. No se encontró ninguna replicación publicada del resultado con pesos congelados.",
+    "compute": "Unos 2-5 minutos de CPU por ensayo para los 400 s de aprendizaje en NumPy/SciPy, más menos de un minuto para la prueba de 500 s del verificador; en torno a 30-60 minutos para la verificación completa de 10 ensayos.",
+    "data": []
   },
   "reproduce-mauerer-2019-party-intercepts": {
     "title": "Reproducir la tabla 1 de Mauerer (2019, Political Analysis) a partir de su paquete de replicación",
-    "summary": "El código depositado con el artículo ya no se ejecuta. Hay que hacer que funcione sin conexión, con los mínimos cambios posibles y documentados, y que regenere la tabla original."
+    "summary": "El código depositado con el artículo ya no se ejecuta. Hay que hacer que funcione sin conexión, con los mínimos cambios posibles y documentados, y que regenere la tabla original.",
+    "statement": "El paquete de replicación de Mauerer (2019), «The Neglected Role and Variability of Party Intercepts in the Spatial Valence Approach» (Political Analysis; Harvard Dataverse doi:10.7910/DVN/PIV1KX), deposita los datos, el programa en R y el archivo resultante Table1.txt. En el estudio de reejecución a gran escala de Trisovic et al. (2022), el programa falló. Hay que conseguir que el análisis depositado se ejecute, sin conexión, en el entorno fijado rocker/r-ver 4.4.2, cambiando lo menos posible, de modo que vuelva a generar un Table1.txt que coincida con el original depositado con una tolerancia de 1e-6 + 1e-4 relativa, y documentar cada cambio y su motivo.",
+    "acceptance": "El verificador copia los datos depositados y la entrega en un directorio de trabajo, instala sin conexión los paquetes de R incluidos en la entrega, ejecuta Rscript run.R (límite de 60 minutos, sin red) y compara el Table1.txt que se genera con el original depositado (reference/Table1.txt): misma forma y mismas celdas vacías, cada número dentro de 1e-6 + 1e-4 veces el valor original, y los valores del pie N, logLik, AIC y BIC dentro de la misma tolerancia.",
+    "impact": "Las revistas exigen paquetes de replicación para que se puedan comprobar los resultados publicados; sin embargo, en una reejecución sistemática de más de 2000 paquetes de Dataverse falló el 74 % de los archivos de R (Trisovic et al. 2022). Cada paquete que vuelve a funcionar, con los cambios documentados, confirma o cuestiona un resultado publicado y muestra qué se rompe con el tiempo (rutas de trabajo que faltan, interfaces de paquetes que cambian). El paquete reparado puede ofrecerse a quienes escribieron el artículo y a la revista.",
+    "beneficiaries": [
+      {
+        "name": "La autoría del artículo y los lectores de Political Analysis",
+        "how_it_helps": "Confirma (o cuestiona) la tabla 1 con un paquete que hoy se ejecuta, con cada cambio documentado."
+      },
+      {
+        "name": "Comunidad de software de investigación y reproducibilidad (Harvard Dataverse, Trisovic et al.)",
+        "how_it_helps": "Un caso documentado de qué se rompe en el código de R depositado y cómo arreglarlo."
+      }
+    ],
+    "prior_art": "Trisovic, Lau, Pasquier y Crosas (2022, Scientific Data 9:60) reejecutaron los archivos de R de más de 2000 paquetes de replicación de Harvard Dataverse; su registro de ejecución (doi:10.7910/DVN/UZLXSZ, archivo run_log_r40_env.csv) recoge que el único archivo de R de este paquete falló en R 4.0 con «could not find function 'mlogit'». El programa además llama a setwd(\"...\") con una ruta de ejemplo. El Table1.txt depositado guarda los resultados originales con toda su precisión.",
+    "compute": "De segundos a minutos (la autoría indica un tiempo de ejecución mínimo).",
+    "data": [
+      "Election_Data.RData (datos depositados)",
+      "Election_Data_Command_File.R (programa original depositado, por reparar)"
+    ]
   },
   "reproduce-fatke-2019-power-law-budgets": {
     "title": "Reproducir las tablas 1 y 2 de la nota de Fatke sobre leyes de potencias (Political Analysis)",
-    "summary": "El paquete de replicación, con datos de gasto público de EE. UU. entre 1800 y 2004, ya no se ejecuta. Hay que repararlo con los mínimos cambios, documentarlos y regenerar las dos tablas."
+    "summary": "El paquete de replicación, con datos de gasto público de EE. UU. entre 1800 y 2004, ya no se ejecuta. Hay que repararlo con los mínimos cambios, documentarlos y regenerar las dos tablas.",
+    "statement": "El paquete de replicación de Fatke, «How to assess power law behavior using stochastic process methods: A note of caution» (Political Analysis; Harvard Dataverse doi:10.7910/DVN/8DWAZW), deposita el gasto anual del Gobierno de EE. UU. entre 1800 y 2004, el programa en R y las tablas resultantes. En el estudio de reejecución de Trisovic et al. (2022), el programa falló. Hay que conseguir que la parte principal del análisis se ejecute, sin conexión, en el entorno fijado rocker/r-ver 4.4.2, cambiando lo menos posible, de modo que vuelva a generar table1.csv y table2.csv de acuerdo con los originales depositados (los valores deterministas, con sus 3 decimales impresos, salvo la comparación log-normal de Outlays y Domestic, que debe quedar dentro de 0,015 porque ese ajuste no converge; los valores de bootstrap, dentro de la tolerancia estadística), y documentar cada cambio.",
+    "acceptance": "El verificador copia los datos depositados y la entrega en un directorio de trabajo, instala sin conexión los paquetes de R incluidos en la entrega, ejecuta Rscript run.R (límite de 120 minutos, sin red) y compara table1.csv y table2.csv con los originales depositados: n y n_tail, exactos; median, sigma, x_max, x_min, alpha y todos los valores de la tabla 2, dentro de 0,002, salvo la comparación log-normal de Outlays y Domestic (estadístico y valor p dentro de 0,015, porque ese ajuste no converge); los errores estándar de bootstrap, dentro de un 30 % relativo; los valores p de bootstrap, dentro de 0,07. Después se ejecuta de nuevo quitando los últimos cinco años de budget.csv y comprueba que n, median, sigma y x_max de table1.csv responden a los datos modificados.",
+    "impact": "El artículo advierte a los politólogos sobre cómo se evalúa el comportamiento de ley de potencias en los cambios presupuestarios, una cuestión que está detrás de la teoría del equilibrio puntuado del cambio de políticas. Su propio paquete de replicación ya no se ejecuta tal como se depositó (entre otras cosas, Dataverse convirtió budget.csv en budget.tab y el código depende del comportamiento antiguo de los números aleatorios). Hacer que vuelva a funcionar, con los cambios documentados, confirma las estimaciones publicadas y ofrece un procedimiento que funciona y se puede citar a quien aplique el método.",
+    "beneficiaries": [
+      {
+        "name": "La autoría del artículo y los lectores de Political Analysis",
+        "how_it_helps": "Confirma (o cuestiona) las tablas 1 y 2 con un paquete que hoy se ejecuta, con cada cambio documentado."
+      },
+      {
+        "name": "Investigadores que aplican pruebas de ley de potencias a datos de presupuestos y políticas",
+        "how_it_helps": "Un procedimiento de referencia que funciona, construido sobre el paquete poweRlaw."
+      }
+    ],
+    "prior_art": "Trisovic, Lau, Pasquier y Crosas (2022, Scientific Data 9:60) reejecutaron los archivos de R de más de 2000 paquetes de replicación de Harvard Dataverse; su registro de ejecución (doi:10.7910/DVN/UZLXSZ, run_log_r40_env.csv) recoge que el programa de este paquete falló en R 4.0 («object 'conpl' not found», la clase de poweRlaw). El programa lee budget.csv, que Dataverse sirve como budget.tab si no se pide el formato original, usa bootstraps en paralelo con threads=7 e indica que con R > 3.6 hace falta sample.kind=\"Rounding\" para obtener las cifras publicadas.",
+    "compute": "La autoría indica unos 4 minutos para la parte principal en un portátil de 4 núcleos; el verificador la ejecuta dos veces.",
+    "data": [
+      "budget.csv (datos depositados, formato original)",
+      "replication_noteofcaution_pa.R (programa original depositado, por reparar)"
+    ]
   }
 }
