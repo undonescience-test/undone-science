@@ -1,23 +1,12 @@
 <!--
-OPEN DECISION for the user: no public_channel is named in problem.yaml for
-either beneficiary ("the article's author and readers of Political
-Analysis"; "research software and reproducibility community"). Options,
-not mutually exclusive:
-  - contact the article's author directly (their institutional page or the
-    journal's editorial contact — not searched here, since finding a
-    researcher's personal email is a judgement call the user should make,
-    not one to make unasked);
-  - comment on the Harvard Dataverse package itself
-    (https://doi.org/10.7910/DVN/PIV1KX), if its platform supports public
-    comments/contact;
-  - notify the Trisovic et al. re-execution study's venue — this package
-    appears in their failed-run log (doi:10.7910/DVN/UZLXSZ) — e.g. an issue
-    on a relevant repository, if one exists publicly;
-  - at minimum, this notice itself, posted somewhere public (a repository
-    issue, a relevant mailing list or forum), satisfies GOVERNANCE.md's
-    "at least one in any case".
-Fill in the recipient and channel below, and where this was actually sent,
-before linking it from verification.notices.
+DECIDED 2026-12-04 (nothing sent yet). Send only after the problem is verified
+and the 14-day challenge window has closed.
+  1. Public notice (the minimum GOVERNANCE.md asks for): an issue in
+     undonescience/undone-science with the text below.
+  2. Also: a message to the article's author, through the Dataverse contact
+     button (doi:10.7910/DVN/PIV1KX) or their institutional page. No contact
+     details have been searched yet.
+Fill in where it was actually sent, then link it from verification.notices.
 -->
 
 # Notice: a working replication package for Mauerer (2019), Table 1

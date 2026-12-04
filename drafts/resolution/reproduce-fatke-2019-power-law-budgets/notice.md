@@ -1,17 +1,13 @@
 <!--
-OPEN DECISION for the user: same situation as the Mauerer seed — no
-public_channel is named in problem.yaml. Options, not mutually exclusive:
-  - contact the article's author directly (not searched here; a judgement
-    call for the user, not one to make unasked);
-  - comment on the Harvard Dataverse package itself
-    (https://doi.org/10.7910/DVN/8DWAZW), if its platform supports public
-    comments/contact;
-  - notify the Trisovic et al. re-execution study's venue (this package
-    also appears in their run log, doi:10.7910/DVN/UZLXSZ);
-  - at minimum, this notice itself, posted somewhere public, satisfies
-    GOVERNANCE.md's "at least one in any case".
-Fill in the recipient, channel and where this was actually sent before
-linking it from verification.notices.
+DECIDED 2026-12-04 (nothing sent yet). Send only after the problem is verified
+and the 14-day challenge window has closed.
+  1. Public notice (the minimum GOVERNANCE.md asks for): an issue in
+     undonescience/undone-science with the text below.
+  2. Also: a message to the article's author, through the Dataverse contact
+     button (doi:10.7910/DVN/8DWAZW) or their institutional page; ask for their
+     view on the log-normal fit that does not converge. No contact details have
+     been searched yet.
+Fill in where it was actually sent, then link it from verification.notices.
 -->
 
 # Notice: a working replication package for Fatke's power-law note of caution
