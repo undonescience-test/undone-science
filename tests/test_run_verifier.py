@@ -159,3 +159,21 @@ def test_a_verdict_that_is_a_symlink_is_a_fault(tmp_path):
     os.symlink(tmp_path / "elsewhere.json", out / "verdict.json")
     result = run_verifier.read_verdict(out, PARAMS, hidden_given=False)
     assert result.outcome == "FAULT"
+
+
+def test_progress_reports_each_finished_trial_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(run_verifier, "PROGRESS_SECONDS", 0.01)
+    prep, work = tmp_path / "prep", tmp_path / "work"
+    for i in range(3):
+        (prep / f"trial_{i}").mkdir(parents=True)
+    work.mkdir()
+    lines: list[str] = []
+    with run_verifier.watch_trials(work, prep, lines.append):
+        (work / "trial_0").mkdir()
+        (work / "trial_0" / "rc").write_text("0")
+        (work / "trial_1").mkdir()  # still running: no rc
+        (work / "other").mkdir()    # not a trial
+        (work / "other" / "rc").write_text("0")
+    assert len(lines) == 1
+    assert "trial 1 of 3 finished" in lines[0]
+

@@ -249,7 +249,9 @@ def cmd_new(args) -> int:
 
 
 def run_check(path: Path, engine: str) -> dict:
-    return ci.verify(path, REPO_ROOT, engine, [], trusted=False)
+    # Progress goes to stderr, so that stdout keeps only the result.
+    return ci.verify(path, REPO_ROOT, engine, [], trusted=False,
+                     progress=lambda line: print(line, file=sys.stderr, flush=True))
 
 
 def cmd_check(args) -> int:

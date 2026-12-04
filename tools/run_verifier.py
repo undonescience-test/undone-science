@@ -35,13 +35,18 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import REPO_ROOT, utf8_output, load_params, load_yaml, schema_errors, schema_validator  # noqa: E402
@@ -50,6 +55,8 @@ EXIT = {"PASS": 0, "FAIL": 1, "FAULT": 2, "NOT_SCORED": 3}
 EXPECT = {"pass": "PASS", "fail": "FAIL", "not-scored": "NOT_SCORED"}
 MOUNTS = ("problem", "verifier", "submission", "data", "hidden", "prep", "work", "out")
 LOG_LIMIT = 20_000
+TRIAL = re.compile(r"trial_\d{1,4}")
+PROGRESS_SECONDS = 2.0
 VERDICT_MAX_BYTES = 1 << 20
 
 
@@ -231,6 +238,51 @@ def check_work_dir(work: Path, limit_mb: int) -> str | None:
     return ("the submission left something the judge will not read: " + "; ".join(problems[:3])) if problems else None
 
 
+def finished_trials(work: Path) -> set[str]:
+    """Trials a run stage has finished: directories trial_<i> holding a file `rc`.
+    The submission can write in `work`, so only names are looked at: nothing is
+    opened and no link is followed."""
+    try:
+        with os.scandir(work) as entries:
+            return {e.name for e in entries
+                    if TRIAL.fullmatch(e.name) and e.is_dir(follow_symlinks=False)
+                    and os.path.lexists(os.path.join(e.path, "rc"))}
+    except OSError:
+        return set()
+
+
+@contextmanager
+def watch_trials(work: Path, prep: Path | None, progress: Callable[[str], None] | None):
+    """While the block runs, report each trial as it finishes. Verifiers without
+    trials report nothing. The total is the number of trial_<i> in /prep."""
+    if progress is None:
+        yield
+        return
+    total = sum(1 for p in prep.iterdir() if TRIAL.fullmatch(p.name)) if prep else 0
+    seen: set[str] = set()
+    stop = threading.Event()
+    started = time.monotonic()
+
+    def report() -> None:
+        for name in sorted(finished_trials(work) - seen, key=lambda n: int(n.split("_")[1])):
+            seen.add(name)
+            minutes, seconds = divmod(int(time.monotonic() - started), 60)
+            progress(f"  trial {len(seen)}{f' of {total}' if total else ''} finished ({minutes}m {seconds:02d}s so far)")
+
+    def watch() -> None:
+        while not stop.wait(PROGRESS_SECONDS):
+            report()
+
+    thread = threading.Thread(target=watch, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join()
+        report()
+
+
 def run(
     problem_dir: Path,
     submission_dir: Path,
@@ -239,7 +291,10 @@ def run(
     hidden_dir: Path | None = None,
     engine: str = "docker",
     params: dict | None = None,
+    progress: Callable[[str], None] | None = None,
 ) -> Result:
+    """progress, if given, receives a line when each stage starts and each trial ends."""
+    say = progress or (lambda line: None)
     params = params or load_params(REPO_ROOT)
     problem_dir = Path(problem_dir).resolve()
     doc = load_yaml(problem_dir / "problem.yaml")
@@ -271,6 +326,7 @@ def run(
             prep = Path(scratch) / "prep"
             prep.mkdir()
             os.chmod(prep, 0o777)
+            say("preparing the verifier...")
             status, log = _exec(engine, image, stage["command"],
                                 {**{k: v for k, v in base.items() if k != "submission"}, "prep": prep}, frozenset({"prep"}),
                                 stage["timeout_minutes"], params)
@@ -282,8 +338,10 @@ def run(
             work = Path(scratch) / "work"
             work.mkdir()
             os.chmod(work, 0o777)
-            status, log = _exec(engine, image, stage["command"], {**base, "prep": prep, "work": work},
-                                frozenset({"work"}), stage["timeout_minutes"], params)
+            say(f"running the submission (time limit {stage['timeout_minutes']} minutes)...")
+            with watch_trials(work, prep, progress):
+                status, log = _exec(engine, image, stage["command"], {**base, "prep": prep, "work": work},
+                                    frozenset({"work"}), stage["timeout_minutes"], params)
             if status == "timeout":
                 return Result("FAIL", f"the submission exceeded the {stage['timeout_minutes']}-minute limit of the run stage", log=log)
             if status.startswith(("docker:", "error:")):
@@ -294,6 +352,7 @@ def run(
             if problem:
                 return Result("FAIL", problem, log=log)
 
+        say("judging the results (this can take several minutes, with no further output)...")
         status, log = _exec(engine, image, verifier["command"], {**base, "hidden": Path(hidden_dir) if hidden_dir else None,
                                                                 "prep": prep, "work": work, "out": out_dir},
                             frozenset({"out"}), verifier["timeout_minutes"], params)
