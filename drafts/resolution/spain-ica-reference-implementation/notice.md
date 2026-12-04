@@ -1,19 +1,11 @@
 <!--
-GOVERNANCE.md requires a public notice to each beneficiary's `public_channel`,
-and at least one in any case. This problem's beneficiaries (problem.yaml) are
-named only as categories — "citizen air-quality monitoring groups... in
-Spain" and "data journalists and researchers" — with no public_channel field,
-unlike the Mauerer/Fatke seeds, which point at the paper's author and a named
-community.
-
-OPEN DECISION for the user: no specific organisation or channel is named here.
-Options:
-  - name specific Spanish citizen-science / air-quality groups to notify
-    (e.g. a particular association) and give their public channel;
-  - treat the repository's own "[board] spain-ica-reference-implementation"
-    issue, or a new announcement issue, as the one public notice GOVERNANCE.md
-    requires in any case, and link it from verification.notices.
-Fill in the recipient and channel below before sending.
+DECIDED 2026-12-04 (nothing sent yet). Send only after the problem is verified
+and the 14-day challenge window has closed.
+  1. Public notice (the minimum GOVERNANCE.md asks for): an issue in
+     undonescience/undone-science with the text below.
+  2. Also: an email to Ibercivis, adapted from the draft in drafts/captacion/
+     to this notice.
+Fill in where it was actually sent, then link it from verification.notices.
 -->
 
 # Notice: open, tested ICA implementation now available
