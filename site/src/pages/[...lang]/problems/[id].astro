@@ -1,6 +1,6 @@
 ---
 import Base from '../../../layouts/Base.astro';
-import { dictionary, href, langParam, LOCALES, localeOf, localised } from '../../../i18n';
+import { dictionary, href, langParam, LOCALES, localeOf, localised, tagLabel } from '../../../i18n';
 import { openChallenge } from '../../../i18n/challenge';
 import { participate } from '../../../i18n/participate';
 import plain from '../../../i18n/plain.json';
@@ -28,7 +28,7 @@ const challenge = openChallenge([problem], locale);
   locale={locale}
   path={`problems/${problem.id}/`}
   title={text.title}
-  description={text.summary ?? problem.why_it_matters.impact.slice(0, 160)}
+  description={text.summary ?? text.impact.text.slice(0, 160)}
   section="problems"
 >
   <article class="wrap page">
@@ -53,18 +53,18 @@ const challenge = openChallenge([problem], locale);
     <div class="detail">
       <div class="prose">
         <h2>{t.problem.statement}</h2>
-        <p lang="en">{problem.statement}</p>
+        <p lang={text.statement.lang}>{text.statement.text}</p>
 
         <h2>{t.problem.acceptance}</h2>
-        <p lang="en" class="rule">{problem.contract.acceptance}</p>
+        <p lang={text.acceptance.lang} class="rule">{text.acceptance.text}</p>
 
         <h2>{t.problem.matters}</h2>
-        <p lang="en">{problem.why_it_matters.impact}</p>
+        <p lang={text.impact.lang}>{text.impact.text}</p>
 
         <h3>{t.problem.beneficiaries}</h3>
-        <ul lang="en">
-          {problem.why_it_matters.beneficiaries.map((b) => (
-            <li>
+        <ul>
+          {text.beneficiaries.map((b) => (
+            <li lang={b.lang}>
               {safeUrl(b.public_channel) ? <a href={safeUrl(b.public_channel)} rel="nofollow"><strong>{b.name}</strong></a> : <strong>{b.name}</strong>}
               : {b.how_it_helps}
             </li>
@@ -72,7 +72,7 @@ const challenge = openChallenge([problem], locale);
         </ul>
 
         <h2>{t.problem.prior}</h2>
-        <p lang="en">{problem.prior_art.summary}</p>
+        <p lang={text.priorArt.lang}>{text.priorArt.text}</p>
         <ul class="urls">
           {(problem.prior_art.links ?? []).filter((u) => safeUrl(u)).map((u) => <li><a href={u} rel="nofollow">{u}</a></li>)}
         </ul>
@@ -81,9 +81,9 @@ const challenge = openChallenge([problem], locale);
         {problem.data.length === 0 ? (
           <p>{t.problem.noData}</p>
         ) : (
-          <ul lang="en">
-            {problem.data.map((d) => (
-              <li>
+          <ul>
+            {text.data.map((d) => (
+              <li lang={d.lang}>
                 {safeUrl(d.url) ? <a href={safeUrl(d.url)} rel="nofollow">{d.name}</a> : d.name} ({d.license})
               </li>
             ))}
@@ -110,7 +110,7 @@ const challenge = openChallenge([problem], locale);
           {problem.compute.estimate && (
             <>
               <dt>{t.problem.compute}</dt>
-              <dd lang="en">{problem.compute.estimate}</dd>
+              <dd lang={text.compute.lang}>{text.compute.text}</dd>
             </>
           )}
           {problem.parent && (
@@ -124,7 +124,7 @@ const challenge = openChallenge([problem], locale);
           <dt>{t.problem.created}</dt>
           <dd>{date(problem.created)}</dd>
           <dt>{t.problem.tags}</dt>
-          <dd lang="en">{problem.tags.join(', ')}</dd>
+          <dd>{problem.tags.map((tag) => tagLabel(tag, locale)).join(', ')}</dd>
           {v && (
             <>
               <dt>{t.problem.solution}</dt>

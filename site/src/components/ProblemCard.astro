@@ -1,5 +1,5 @@
 ---
-import { dictionary, href, localised, type Locale } from '../i18n';
+import { dictionary, href, localised, tagLabel, type Locale } from '../i18n';
 import type { Problem } from '../lib/repo';
 
 interface Props {
@@ -22,8 +22,8 @@ const text = localised(problem, locale);
   <Heading>
     <a href={href(locale, `problems/${problem.id}/`)} lang={text.lang}>{text.title}</a>
   </Heading>
-  <p class="excerpt" lang={text.lang}>{text.summary ?? problem.why_it_matters.impact}</p>
-  <ul class="tags" lang="en">
-    {problem.tags.map((tag) => <li>{tag}</li>)}
+  <p class="excerpt" lang={text.summary ? text.lang : text.impact.lang}>{text.summary ?? text.impact.text}</p>
+  <ul class="tags">
+    {problem.tags.map((tag) => <li>{tagLabel(tag, locale)}</li>)}
   </ul>
 </article>
