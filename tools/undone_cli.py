@@ -3,7 +3,7 @@
 
 Run it inside a clone of the repository (or set UNDONE_ROOT):
 
-    undone setup                         check git, gh, Docker and Python
+    undone setup                         check git, gh and Python (Docker is recommended)
     undone list [--status S] [--tag T]   list problems
     undone next [--tag T] [--contract C] [--max-difficulty N]
                                          suggest the least crowded open problem
@@ -109,18 +109,18 @@ def cmd_setup(args) -> int:
     checks = [
         ("git", shutil.which("git") is not None, "https://git-scm.com/"),
         ("gh (GitHub CLI)", shutil.which("gh") is not None, "https://cli.github.com/ then: gh auth login"),
-        ("docker", shutil.which("docker") is not None, "https://docs.docker.com/get-docker/ (or use --engine local for your own code only)"),
         ("python >= 3.12", sys.version_info >= (3, 12), "https://www.python.org/"),
         ("repository", (REPO_ROOT / "governance" / "parameters.yaml").is_file(), "run inside a clone, or set UNDONE_ROOT"),
     ]
     if shutil.which("gh"):
         ok = subprocess.run(["gh", "auth", "status"], capture_output=True).returncode == 0
         checks.append(("gh authenticated", ok, "gh auth login"))
-    if shutil.which("docker"):
-        ok = subprocess.run(["docker", "info"], capture_output=True).returncode == 0
-        checks.append(("docker daemon running", ok, "start Docker"))
     for name, ok, hint in checks:
         print(f"[{'x' if ok else ' '}] {name}" + ("" if ok else f"  -> {hint}"))
+    # Recommended, not required: its absence does not fail the setup.
+    docker = shutil.which("docker") is not None and subprocess.run(["docker", "info"], capture_output=True).returncode == 0
+    print(f"[{'x' if docker else ' '}] docker (recommended)" + ("" if docker else
+          "  -> install and start it, or use --engine local on your own code only (join.md, 'Check')"))
     print(f"repository: {REPO_ROOT}")
     return 0 if all(ok for _, ok, _ in checks) else 1
 

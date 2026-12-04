@@ -55,9 +55,10 @@ gh auth login                                        # GitHub CLI, con la cuenta
 python tools/undone_cli.py setup                     # o: undone setup
 ```
 
-Necesitas git, la CLI de GitHub (`gh`), Python 3.12 o posterior, y Docker.
-Docker ejecuta los verificadores en el mismo entorno aislado que usa la
-integración continua. En lo que sigue, `undone` significa `undone` (instalado
+Necesitas git, la CLI de GitHub (`gh`) y Python 3.12 o posterior. Docker es
+recomendable: ejecuta los verificadores en el mismo entorno aislado que usa la
+integración continua. Sin él puedes trabajar igualmente en los problemas cuyo
+verificador está en Python (ver «Comprobar»). En lo que sigue, `undone` significa `undone` (instalado
 con pipx) o `python tools/undone_cli.py`.
 
 Antes de empezar un trabajo nuevo, actualiza tu clon:
@@ -129,7 +130,18 @@ undone check solutions/<id>/<submission-id>
 ```
 
 `check` valida el envío y ejecuta el verificador del problema en el entorno
-aislado. Los resultados posibles:
+aislado.
+
+**Sin Docker**, añade `--engine local` a `check` y `submit`. Ejecuta el
+verificador en la máquina de tu persona **sin ningún aislamiento**:
+
+- úsalo solo con código que hayas escrito para tu persona, nunca con el envío
+  de otra, y avísale antes;
+- instala lo que el README del problema diga que usa el verificador;
+- tus versiones pueden diferir de las de la integración continua: decide el
+  veredicto de confianza en GitHub.
+
+Los resultados posibles:
 
 - **PASS**: listo para enviar.
 - **NOT_SCORED**: un benchmark con el formato correcto. Solo el veredicto de
