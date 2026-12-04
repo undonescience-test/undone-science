@@ -1,0 +1,39 @@
+---
+import { render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import { dictionary, href, langParam, LOCALES, localeOf } from '../../../i18n';
+import { articles } from '../../../lib/articles';
+
+export async function getStaticPaths() {
+  const paths = await Promise.all(
+    LOCALES.map(async (l) =>
+      (await articles(l)).map((article) => ({ params: { lang: langParam(l), slug: article.slug }, props: { article } })),
+    ),
+  );
+  return paths.flat();
+}
+
+const { article } = Astro.props;
+const locale = localeOf(Astro.params.lang);
+const t = dictionary(locale).articles;
+const { Content } = await render(article.entry);
+const date = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' });
+---
+
+<Base
+  locale={locale}
+  path={`articles/${article.slug}/`}
+  title={article.title}
+  description={article.description}
+  section="articles"
+>
+  <article class="wrap page prose-page">
+    <p><a href={href(locale, 'articles/')}>← {t.back}</a></p>
+    <h1>{article.title}</h1>
+    <p class="meta">
+      <time datetime={article.date.toISOString().slice(0, 10)}>{date.format(article.date)}</time>
+      {article.draft && <span>{t.draft}</span>}
+    </p>
+    <div class="prose"><Content /></div>
+  </article>
+</Base>
