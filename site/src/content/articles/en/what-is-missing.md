@@ -1,8 +1,7 @@
 ---
 title: "What do you wish you knew about your river, your street or your air?"
 description: "You can suggest a problem without programming. What fits, what does not and what happens next."
-date: 2027-01-05
-draft: true
+date: 2026-12-07
 ---
 
 Some questions matter to people and go unanswered, not because they are

@@ -28,6 +28,7 @@ export const es: Dictionary = {
     languageCode: 'en',
   },
   footer: {
+    maintainer: 'Proyecto mantenido por Adrián Fernández.',
     licences: 'Código: Apache-2.0. Textos y documentación: CC BY 4.0.',
     inspired: 'Inspirado en Left to Solve, que hace esto con las matemáticas. Sin relación con ese proyecto.',
     privacy: 'Esta web no usa cookies ni carga nada de terceros.',

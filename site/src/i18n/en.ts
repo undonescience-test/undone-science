@@ -27,6 +27,7 @@ export const en = {
     languageCode: 'es',
   },
   footer: {
+    maintainer: 'Maintained by Adrián Fernández.',
     licences: 'Code: Apache-2.0. Text and documentation: CC BY 4.0.',
     inspired: 'Inspired by Left to Solve, which does this for mathematics. Not affiliated with it.',
     privacy: 'This site sets no cookies and loads nothing from third parties.',
