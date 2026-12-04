@@ -3,7 +3,9 @@ import Base from '../../layouts/Base.astro';
 import Command from '../../components/Command.astro';
 import Lifecycle from '../../components/Lifecycle.astro';
 import ProblemCard from '../../components/ProblemCard.astro';
-import { dictionary, href, localeOf, localePaths } from '../../i18n';
+import { openChallenge } from '../../i18n/challenge';
+import { participate } from '../../i18n/participate';
+import { dictionary, href, localeOf, localePaths, localised } from '../../i18n';
 import { activity, allProblems, fileUrl } from '../../lib/repo';
 
 export const getStaticPaths = () => localePaths();
@@ -11,6 +13,8 @@ export const getStaticPaths = () => localePaths();
 const locale = localeOf(Astro.params.lang);
 const t = dictionary(locale);
 const problems = allProblems();
+const entry = participate(locale).entry;
+const challenge = openChallenge(problems, locale);
 const featured = problems.filter((p) => p.status !== 'closed').slice(0, 4);
 const admitted = problems.some((p) => p.status !== 'proposed');
 const count = (status: string) => problems.filter((p) => p.status === status).length;
@@ -51,6 +55,31 @@ const figures = [
     </div>
     <div class="wrap"><p class="notice">{admitted ? t.home.stageRunning : t.home.stage}</p></div>
   </section>
+
+  <section class="wrap block">
+    <div class="panel" aria-labelledby="start-here">
+      <h2 id="start-here">{entry.title}</h2>
+      <p>{entry.text}</p>
+      <p class="actions">
+        <a class="button primary" href={href(locale, 'suggest/')}>{entry.suggest}</a>
+        <a class="button" href={href(locale, 'start/')}>{entry.guide}</a>
+      </p>
+    </div>
+  </section>
+
+  {challenge && (
+    <section class="wrap block">
+      <div class="panel" aria-labelledby="challenge">
+        <h2 id="challenge">{challenge.title}</h2>
+        <p>
+          <a href={href(locale, `problems/${challenge.problem.id}/`)} lang={localised(challenge.problem, locale).lang}>
+            {localised(challenge.problem, locale).title}
+          </a>
+        </p>
+        <p>{challenge.text}</p>
+      </div>
+    </section>
+  )}
 
   <section class="wrap block">
     <h2>{t.home.lifeTitle}</h2>

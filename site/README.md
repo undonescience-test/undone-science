@@ -43,6 +43,10 @@ the file by hand, for example
 - Spanish titles and summaries of problems: `src/i18n/problems.es.json`. These
   are unofficial; the canonical statement is the English one in `problem.yaml`.
   A problem without an entry is shown in English.
+- Plain-words summaries (what is asked, when it is solved), shown on the problem
+  and review pages: `src/i18n/plain.json`.
+- The problem the maintainer leaves for others, and until when:
+  `src/i18n/challenge.ts`. The notice disappears by itself.
 
 When a rule changes in the documents, update the pages that describe it in both
 languages. Numbers taken from `parameters.yaml` update by themselves.

@@ -1,7 +1,9 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { dictionary, href, langParam, LOCALES, localeOf, localised } from '../../../i18n';
+import { openChallenge } from '../../../i18n/challenge';
 import { participate } from '../../../i18n/participate';
+import plain from '../../../i18n/plain.json';
 import { allProblems, discussionUrl, REPO_URL, safeUrl, treeUrl, type Problem } from '../../../lib/repo';
 
 export function getStaticPaths() {
@@ -17,6 +19,9 @@ const text = localised(problem, locale);
 const date = (value: string | Date) =>
   new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(value));
 const v = problem.verification;
+const r = participate(locale).review;
+const simple = (plain as Record<string, Record<string, { what: string; solved: string }>>)[problem.id]?.[locale];
+const challenge = openChallenge([problem], locale);
 ---
 
 <Base
@@ -35,6 +40,15 @@ const v = problem.verification;
     <h1 lang={text.lang}>{text.title}</h1>
     {text.summary && <p class="lead">{text.summary}</p>}
     {t.problem.canonical && <p class="notice">{t.problem.canonical}</p>}
+    {challenge && <p class="notice"><strong>{challenge.title}.</strong> {challenge.text}</p>}
+    {simple && (
+      <section class="panel summary-panel">
+        <h2>{r.what}</h2>
+        <p>{simple.what}</p>
+        <h2>{r.solved}</h2>
+        <p>{simple.solved}</p>
+      </section>
+    )}
 
     <div class="detail">
       <div class="prose">
