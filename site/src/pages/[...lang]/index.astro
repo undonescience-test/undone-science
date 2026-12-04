@@ -57,6 +57,18 @@ const figures = [
   </section>
 
   <section class="wrap block">
+    <h2>{t.home.whyTitle}</h2>
+    <ul class="principles">
+      {t.home.why.map(([title, text]) => (
+        <li>
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="wrap block">
     <div class="panel" aria-labelledby="start-here">
       <h2 id="start-here">{entry.title}</h2>
       <p>{entry.text}</p>
@@ -97,18 +109,6 @@ const figures = [
       </div>
     </section>
   )}
-
-  <section class="wrap block">
-    <h2>{t.home.whyTitle}</h2>
-    <ul class="principles">
-      {t.home.why.map(([title, text]) => (
-        <li>
-          <h3>{title}</h3>
-          <p>{text}</p>
-        </li>
-      ))}
-    </ul>
-  </section>
 
   <section class="wrap block prose">
     <h2>{t.home.undoneTitle}</h2>

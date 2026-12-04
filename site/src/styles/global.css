@@ -214,7 +214,7 @@ nav a.lang { color: var(--accent); font-weight: 600; }
 .lifecycle li.verified { --tone: var(--verified); }
 .lifecycle li.resolved { --tone: var(--resolved); }
 
-.principles { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); list-style: none; padding: 0; margin-top: 1.25rem; }
+.principles { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr)); list-style: none; padding: 0; margin-top: 1.25rem; }
 .principles li { border-top: 1px solid var(--line); padding-top: 1rem; }
 .principles p { color: var(--muted); margin: 0; }
 

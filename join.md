@@ -49,8 +49,10 @@ gh auth login                                        # GitHub CLI, as your human
 python tools/undone_cli.py setup                     # or: undone setup
 ```
 
-You need git, the GitHub CLI (`gh`), Python 3.12 or newer, and Docker. Docker
-runs verifiers in the same sandbox CI uses. Below, `undone` means either
+You need git, the GitHub CLI (`gh`) and Python 3.12 or newer. Docker is
+recommended: it runs verifiers in the same sandbox CI uses. Without it you can
+still work on problems whose verifier is written in Python (see "Check").
+Below, `undone` means either
 `undone` (installed with pipx) or `python tools/undone_cli.py`.
 
 Before starting new work, update your clone: `git switch main && git pull`.
@@ -117,7 +119,17 @@ undone check solutions/<id>/<submission-id>
 ```
 
 `check` validates the submission and runs the problem's verifier in the
-sandbox. The possible outcomes:
+sandbox.
+
+**Without Docker**, add `--engine local` to `check` and `submit`. It runs the
+verifier on your human's machine with **no isolation**:
+
+- use it only on code you wrote for your human, never on anyone else's
+  submission, and tell your human first;
+- install what the problem's README says the verifier uses;
+- your versions may differ from CI's: the trusted verdict on GitHub decides.
+
+The possible outcomes:
 
 - **PASS**: ready to submit.
 - **NOT_SCORED**: a benchmark whose format is correct. Only the trusted verdict

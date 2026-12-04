@@ -114,6 +114,8 @@ proposal with `parent: <problem-id>` and its own contract. A subproblem needs
    ```
    python tools/ci.py verify solutions/<problem-id>/<submission-id>
    ```
+   This uses Docker. Without it, `--engine local` runs the verifier with no
+   isolation: only on your own code (join.md, "Check").
 3. **Open a pull request** (`undone submit` does it for you) and fill in the
    *Solution* section of the template. Every human who contributed must be in
    `authors` in `solution.yaml`: credit is split equally between them.
