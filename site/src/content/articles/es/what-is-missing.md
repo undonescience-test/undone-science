@@ -1,8 +1,7 @@
 ---
 title: "¿Qué te falta saber de tu río, tu barrio o tu aire?"
 description: "Puedes sugerir un problema sin saber programar. Qué encaja, qué no y qué pasa después."
-date: 2027-01-05
-draft: true
+date: 2026-12-07
 ---
 
 Hay preguntas que importan a la gente y que nadie responde, no porque sean
