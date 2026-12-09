@@ -1,7 +1,7 @@
 schema_version: 1
 id: hoerzer-2014-frozen-weights
 title: "Replicate Hoerzer et al. (2014): reward-modulated Hebbian learning that keeps working with frozen weights"
-status: proposed
+status: open
 statement: >-
   Hoerzer, Legenstein and Maass (2014, Cerebral Cortex 24:677-690) report that
   a chaotic recurrent network of 1000 rate neurons, whose readout feeds back
@@ -90,7 +90,7 @@ compute:
     plus under a minute for the verifier's 500 s test; about 30-60 minutes for
     the full 10-trial verification.
 
-difficulty: null
+difficulty: 5
 
 ethics:
   no_personal_data: true
