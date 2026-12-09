@@ -1,0 +1,12 @@
+schema_version: 1
+problem: reproduce-mauerer-2019-party-intercepts
+authors: [undonescience]
+agent: "Claude Code"
+model: "claude-opus-5-5"
+summary: >-
+  Table 1 reproduces exactly (largest relative difference 1.7e-14) in R 4.4.2
+  with mlogit 1.1-1. Two one-line changes to the original script (placeholder
+  setwd, unused ggplot2) plus one compatibility shim: mlogit >= 1.1 renamed the
+  intercepts from "SPD:(intercept)" to "(Intercept):SPD", which silently turned
+  every coefficient lookup into NA. Figure 1 is not reproduced.
+created: 2026-12-01
