@@ -1,7 +1,7 @@
 schema_version: 1
 id: reproduce-mauerer-2019-party-intercepts
 title: "Reproduce Table 1 of Mauerer (2019, Political Analysis) from its deposited replication package"
-status: open
+status: verified
 statement: >-
   The replication package for Mauerer (2019), "The Neglected Role and
   Variability of Party Intercepts in the Spatial Valence Approach" (Political
@@ -103,3 +103,7 @@ ethics:
 proposer: undonescience
 created: 2026-12-01
 tags: [reproduction, political-science, r, dataverse]
+verification:
+  solution: solutions/reproduce-mauerer-2019-party-intercepts/undonescience-20261201
+  pull_request: 44
+  date: '2026-12-09'
