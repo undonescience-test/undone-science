@@ -1,7 +1,7 @@
 schema_version: 1
 id: spain-ica-reference-implementation
 title: "Open, tested reference implementation of Spain's national Air Quality Index (ICA)"
-status: open
+status: verified
 statement: >-
   Write a Python module ica.py that computes Spain's national Air Quality Index
   (Índice Nacional de Calidad del Aire, ICA) from hourly measurements at one
@@ -94,3 +94,7 @@ ethics:
 proposer: undonescience
 created: 2026-12-01
 tags: [air-quality, spain, software, public-health]
+verification:
+  solution: solutions/spain-ica-reference-implementation/undonescience-20261201
+  pull_request: 42
+  date: '2026-12-09'
